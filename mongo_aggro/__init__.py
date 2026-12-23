@@ -52,6 +52,7 @@ from .base import (
     ASCENDING,
     DESCENDING,
     AggregationInput,
+    AggregationPipeline,
     BaseStage,
     Pipeline,
     SortSpec,
@@ -391,6 +392,7 @@ from .stages import (
 __all__ = [
     # Base classes and types
     "Pipeline",
+    "AggregationPipeline",
     "UpdatePipeline",
     "BaseStage",
     "SortSpec",

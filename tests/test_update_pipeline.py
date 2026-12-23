@@ -1,6 +1,12 @@
 import pytest
 
-from mongo_aggro import AddFields, Match, Set, UpdatePipeline
+from mongo_aggro import (
+    AddFields,
+    AggregationPipeline,
+    Match,
+    Set,
+    UpdatePipeline,
+)
 
 
 def test_update_pipeline_accepts_only_update_stages() -> None:
@@ -9,6 +15,13 @@ def test_update_pipeline_accepts_only_update_stages() -> None:
     assert pipeline.to_list() == [
         {"$set": {"status": "active"}},
         {"$addFields": {"updated": True}},
+    ]
+
+
+def test_aggregation_pipeline_is_the_named_general_pipeline() -> None:
+    assert AggregationPipeline is not UpdatePipeline
+    assert AggregationPipeline([Match(query={"active": True})]).to_list() == [
+        {"$match": {"active": True}}
     ]
 
 

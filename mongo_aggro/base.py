@@ -265,6 +265,9 @@ class UpdatePipeline(Pipeline):
         return super().extend_raw(raw_stages)
 
 
+AggregationPipeline = Pipeline
+
+
 class _RawStage:
     """Internal class for wrapping raw dictionary stages.
 
