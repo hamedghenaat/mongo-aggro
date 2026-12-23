@@ -128,6 +128,7 @@ from mongo_aggro.expressions.extended import (
     AvgExpr,
     CountExpr,
     CreateObjectIdExpr,
+    ExtendedExpression,
     FirstExpr,
     FunctionExpr,
     HashExpr,

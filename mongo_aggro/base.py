@@ -1,6 +1,6 @@
 """Base classes for MongoDB aggregation pipeline stages."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from typing import TYPE_CHECKING, Any, Protocol, Self, runtime_checkable
 
 from pydantic import BaseModel, GetCoreSchemaHandler
@@ -20,16 +20,28 @@ SortSpec = dict[str, int]
 AggregationInput = tuple[list[dict[str, Any]], SortSpec]
 
 
+@runtime_checkable
+class MongoSerializable(Protocol):
+    """Protocol for user-defined values with MongoDB serialization.
+
+    Implement ``model_dump`` on a custom class when it should be converted to
+    a MongoDB document as part of a stage.
+    """
+
+    def model_dump(self) -> Mapping[str, Any]:
+        """Return the MongoDB document representation."""
+        ...
+
+
 def serialize_value(v: Any) -> Any:
     """
-    Recursively serialize values for MongoDB expressions.
+    Recursively serialize values at a pipeline boundary.
 
     Handles:
-    - Field objects: returns the field path string (e.g., "$status")
-    - BaseModel instances: calls model_dump() for Pydantic serialization
-    - Lists: recursively serializes each element
-    - Dicts: recursively serializes each value
-    - Other values: returns as-is
+    - Field and Variable objects as MongoDB reference strings
+    - Pydantic models and custom ``MongoSerializable`` values via ``model_dump``
+    - Mappings, lists, tuples, and sets recursively
+    - Primitive and driver-native values unchanged
 
     Args:
         v: Any value to serialize
@@ -43,11 +55,15 @@ def serialize_value(v: Any) -> Any:
     if isinstance(v, Field | Variable):
         return str(v)
     elif isinstance(v, BaseModel):
-        return v.model_dump()
+        return serialize_value(v.model_dump())
     elif isinstance(v, list):
         return [serialize_value(item) for item in v]
-    elif isinstance(v, dict):
+    elif isinstance(v, Mapping):
         return {k: serialize_value(val) for k, val in v.items()}
+    elif isinstance(v, tuple | set):
+        return [serialize_value(item) for item in v]
+    elif isinstance(v, MongoSerializable):
+        return serialize_value(v.model_dump())
     return v
 
 
@@ -123,7 +139,7 @@ class Pipeline:
             dict[str, Any]: Each stage's MongoDB dictionary representation
         """
         for stage in self._stages:
-            yield stage.model_dump()
+            yield serialize_value(stage.model_dump())
 
     def __len__(self) -> int:
         """Return the number of stages in the pipeline."""

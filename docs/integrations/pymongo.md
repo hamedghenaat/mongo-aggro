@@ -40,8 +40,8 @@ results = list(orders.aggregate(pipeline))
 
 ## Direct Iteration
 
-One of Mongo Aggro's key features is that Pipeline implements `__iter__`,
-so you can pass it directly to PyMongo without calling `to_list()`:
+One of Mongo Aggro's key features is that `Pipeline` is iterable, so you can
+pass it directly to PyMongo without calling `to_list()`:
 
 ```python
 # Both work identically - but direct passing is preferred
@@ -403,7 +403,7 @@ result = paginate_aggregate(
 
 ## Tips for PyMongo Integration
 
-1. **Pass Pipeline directly** - It implements `__iter__` for direct use
+1. **Pass Pipeline directly** - It is iterable for direct use
 2. **Use sort constants** - `ASCENDING` and `DESCENDING` for readability
 3. **Use `allowDiskUse=True`** - For large aggregations
 4. **Set `maxTimeMS`** - Prevent runaway queries

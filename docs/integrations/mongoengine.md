@@ -12,8 +12,8 @@ pip install mongo-aggro mongoengine
 
 ## Basic Usage
 
-The Pipeline class implements `__iter__`, so you can pass it directly to
-MongoEngine's aggregate method:
+The `Pipeline` class is iterable, so you can pass it directly to MongoEngine's
+aggregate method:
 
 ```python
 from mongoengine import Document, StringField, FloatField, connect
@@ -339,7 +339,7 @@ def category_report(request):
 
 ## Tips for MongoEngine Integration
 
-1. **Pass Pipeline directly** - It implements `__iter__` for direct use
+1. **Pass Pipeline directly** - It is iterable for direct use
 2. **Use sort constants** - `ASCENDING` and `DESCENDING` for readability
 3. **Chain with queryset filters** - Filter before aggregation for efficiency
 4. **Use `extend_raw()` for unsupported stages** - GraphLookup, $facet, etc.

@@ -7,17 +7,21 @@ and perform comparisons.
 ## Quick Start
 
 ```python
-from mongo_aggro import Match, Project, Expr
+from mongo_aggro import Expr, Match, Pipeline, Project
 from mongo_aggro.expressions import F, AddExpr, ConcatExpr, CondExpr
 
 # Use F() to reference fields
 pipeline = Pipeline([
     # Match with expression comparison
-    Match(query=Expr((F("status") == "active") & (F("age") > 18))),
+    Match(
+        query=Expr(
+            expression=(F("status") == "active") & (F("age") > 18)
+        )
+    ),
     # Project with computed fields
     Project(fields={
         "name": 1,
-        "total": AddExpr(values=[F("price"), F("tax")]),
+        "total": AddExpr(operands=[F("price"), F("tax")]),
         "greeting": ConcatExpr(strings=["Hello, ", F("name"), "!"]),
     })
 ])
@@ -47,16 +51,16 @@ from mongo_aggro.expressions import (
 )
 
 # Add values
-AddExpr(values=[F("price"), F("tax"), 5])
+AddExpr(operands=[F("price"), F("tax"), 5])
 # {"$add": ["$price", "$tax", 5]}
 
 # Multiply
-MultiplyExpr(values=[F("quantity"), F("price")])
+MultiplyExpr(operands=[F("quantity"), F("price")])
 # {"$multiply": ["$quantity", "$price"]}
 
 # Power and sqrt
 PowExpr(base=F("x"), exponent=2)
-SqrtExpr(value=F("variance"))
+SqrtExpr(input=F("variance"))
 ```
 
 ### Comparison Expressions
@@ -146,12 +150,12 @@ ConcatExpr(strings=[F("first"), " ", F("last")])
 # {"$concat": ["$first", " ", "$last"]}
 
 # Split
-SplitExpr(string=F("tags"), delimiter=",")
+SplitExpr(input=F("tags"), delimiter=",")
 # {"$split": ["$tags", ","]}
 
 # Case conversion
-ToUpperExpr(value=F("code"))
-ToLowerExpr(value=F("email"))
+ToUpperExpr(input=F("code"))
+ToLowerExpr(input=F("email"))
 
 # Regex match
 RegexMatchExpr(input=F("email"), regex=r"@gmail\.com$")
@@ -289,7 +293,7 @@ ExpMovingAvgExpr(input=F("price"), n=7)  # 7-day EMA
 
 ## Nesting Expressions
 
-Expressions nest automatically - no manual `model_dump()` needed:
+Expressions nest automatically, so no manual serialization is needed:
 
 ```python
 from mongo_aggro.expressions import (
@@ -304,7 +308,7 @@ expr = CondExpr(
 )
 
 # Serializes recursively
-expr.model_dump()
+expr
 # {
 #   "$cond": {
 #     "if": {"$gt": ["$quantity", 10]},

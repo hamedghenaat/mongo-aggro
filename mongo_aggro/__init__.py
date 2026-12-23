@@ -30,7 +30,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("mongo-aggro")
 except PackageNotFoundError:
-    __version__ = "0.3.0"
+    __version__ = "0.3.1"
 
 from .accumulators import (
     Accumulate,
@@ -61,6 +61,7 @@ from .base import (
     AggregationInput,
     AggregationPipeline,
     BaseStage,
+    MongoSerializable,
     Pipeline,
     SortSpec,
     UpdatePipeline,
@@ -340,6 +341,7 @@ from .operators import (
     UnsetUpdate,
     UnsetUpdateOperator,
     UpdateOperator,
+    UpdateSteps,
     Where,
 )
 from .stages import (
@@ -402,6 +404,7 @@ __all__ = [
     "AggregationPipeline",
     "UpdatePipeline",
     "BaseStage",
+    "MongoSerializable",
     "SortSpec",
     "AggregationInput",
     "serialize_value",
@@ -670,6 +673,7 @@ __all__ = [
     "MetaProjection",
     "SliceProjection",
     "UpdateOperator",
+    "UpdateSteps",
     "SetUpdateOperator",
     "PushUpdateOperator",
     "AddToSetUpdateOperator",

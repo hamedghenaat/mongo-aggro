@@ -80,6 +80,7 @@ nav:
       - Installation: getting-started/installation.md
       - Quick Start: getting-started/quickstart.md
   - User Guide:
+      - Overview: guide/index.md
       - Pipeline: guide/pipeline.md
       - Compatibility: guide/compatibility.md
       - Stages: guide/stages.md
@@ -92,10 +93,12 @@ nav:
       - MongoEngine: integrations/mongoengine.md
       - PyMongo: integrations/pymongo.md
   - Examples:
+      - Overview: examples/index.md
       - Basic Examples: examples/basic.md
       - Advanced Examples: examples/advanced.md
       - Real-World Use Cases: examples/real-world.md
   - API Reference:
+      - Overview: api/index.md
       - Pipeline: api/pipeline.md
       - Stages: api/stages.md
       - Accumulators: api/accumulators.md

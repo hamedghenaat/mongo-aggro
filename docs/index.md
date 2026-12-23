@@ -15,7 +15,7 @@
 
 **Mongo Aggro** is a Python library that provides a type-safe, Pydantic-based interface for building MongoDB aggregation pipelines. It offers strong type checking, IDE autocompletion, and a clean, Pythonic API.
 
-The current release is **0.3.0**. It supports MongoDB 7 and 8 aggregation
+The current release is **0.3.1**. It supports MongoDB 7 and 8 aggregation
 stages, extended expressions, find projection operators, and validated update
 pipelines.
 

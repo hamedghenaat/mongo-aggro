@@ -1,6 +1,9 @@
 # Stages
 
-Mongo Aggro provides classes for all major MongoDB aggregation stages. Each stage is a Pydantic model that serializes to the correct MongoDB format.
+Mongo Aggro provides classes for the major MongoDB aggregation stages. Each
+stage has typed constructor arguments and a MongoDB stage name. When a stage is
+inside a `Pipeline`, nested expressions and values are serialized at the
+pipeline boundary, so you can pass the stage objects directly to a driver.
 
 ## Document Stages
 
@@ -74,7 +77,7 @@ from mongo_aggro import ReplaceRoot, ReplaceWith
 ReplaceRoot(new_root="$embedded")
 # {"$replaceRoot": {"newRoot": "$embedded"}}
 
-ReplaceWith(replacement={"$mergeObjects": ["$defaults", "$doc"]})
+ReplaceWith(expression={"$mergeObjects": ["$defaults", "$doc"]})
 # {"$replaceWith": {"$mergeObjects": ["$defaults", "$doc"]}}
 ```
 
@@ -113,7 +116,7 @@ Groups by a field and counts occurrences, then sorts by count descending.
 ```python
 from mongo_aggro import SortByCount
 
-SortByCount(expression="$category")
+SortByCount(field="category")
 # {"$sortByCount": "$category"}
 ```
 
@@ -650,11 +653,11 @@ Administrative and diagnostic stages are available as typed classes.
 ```python
 from mongo_aggro import QuerySettings, QueryStats, ShardedDataDistribution
 
-QuerySettings().model_dump()
+QuerySettings()
 # {"$querySettings": {}}
-QueryStats().model_dump()
+QueryStats()
 # {"$queryStats": {}}
-ShardedDataDistribution().model_dump()
+ShardedDataDistribution()
 # {"$shardedDataDistribution": {}}
 ```
 

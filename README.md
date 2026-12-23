@@ -6,7 +6,7 @@ A Python package for building MongoDB aggregation pipelines with Pydantic.
 [![Python](https://img.shields.io/pypi/pyversions/mongo-aggro)](https://pypi.org/project/mongo-aggro/)
 [![License](https://img.shields.io/pypi/l/mongo-aggro)](https://github.com/hamedghenaat/mongo-aggro/blob/main/LICENSE)
 
-Current release: **0.3.0**
+Current release: **0.3.1**
 
 ## Features
 
@@ -44,13 +44,40 @@ pipeline = Pipeline([
 
 # Python operator syntax
 pipeline = Pipeline([
-    Match(query=Expr(expression=(F("status") == "active")).model_dump()),
+    Match(query=Expr(expression=(F("status") == "active"))),
     Group(id="$category", accumulators={"total": {"$sum": "$amount"}}),
 ])
 
 # Pass directly to MongoDB
 results = collection.aggregate(pipeline)
 ```
+
+## Automatic value serialization
+
+You can place primitives, mappings, lists, tuples, sets, field references,
+variables, expressions, query operators, and Pydantic models directly inside
+stages. Mongo Aggro serializes them when the pipeline is iterated or converted
+with `to_list()`.
+
+Custom classes can participate by defining
+`model_dump() -> Mapping[str, Any]`. MongoDB driver-native values such as
+`datetime` and `ObjectId` are preserved for the driver to encode.
+
+```python
+from pydantic import BaseModel
+from mongo_aggro import Pipeline, Project
+
+
+class Tax(BaseModel):
+    rate: float
+
+
+pipeline = Pipeline([
+    Project(fields={"tax": Tax(rate=0.2), "count": 3})
+])
+```
+
+There is no need to call `model_dump()` on each nested value first.
 
 ## Variables and update pipelines
 
@@ -69,6 +96,18 @@ collection.update_many({}, pipeline)
 
 `UpdatePipeline` accepts only `$addFields`, `$set`, `$project`, `$unset`,
 `$replaceRoot`, and `$replaceWith`, matching MongoDB update command rules.
+
+For modifier-style updates, use `UpdateSteps` directly as the update document.
+
+```python
+from mongo_aggro import IncUpdate, SetUpdate, UpdateSteps
+
+update = UpdateSteps(
+    SetUpdate({"status": "active"}),
+    IncUpdate({"attempts": 1}),
+)
+collection.update_one({"_id": document_id}, update)
+```
 
 ## Package Structure
 
@@ -103,7 +142,7 @@ F("status") == "active"  # {"$eq": ["$status", "active"]}
 # Use in Match stage
 Match(query=Expr(expression=(
     (F("status") == "active") & (F("age") > 18)
-)).model_dump())
+)))
 ```
 
 ## Stages
@@ -151,9 +190,9 @@ and `UnsetUpdate`.
 from mongo_aggro import Match, In, Regex, Exists, GeoWithin
 
 Match(query={
-    "status": In(values=["active", "pending"]).model_dump(),
-    "email": Regex(pattern="@company\\.com$").model_dump(),
-    "profile": Exists(exists=True).model_dump(),
+    "status": In(values=["active", "pending"]),
+    "email": Regex(pattern="@company\\.com$"),
+    "profile": Exists(exists=True),
 })
 ```
 
@@ -174,9 +213,9 @@ Group(
 
 ## Documentation
 
-- [User Guide](https://hamedghenaat.github.io/mongo-aggro/guide/pipeline/)
-- [API Reference](https://hamedghenaat.github.io/mongo-aggro/api/pipeline/)
-- [Examples](https://hamedghenaat.github.io/mongo-aggro/examples/basic/)
+- [User Guide](https://hamedghenaat.github.io/mongo-aggro/guide/)
+- [API Reference](https://hamedghenaat.github.io/mongo-aggro/api/)
+- [Examples](https://hamedghenaat.github.io/mongo-aggro/examples/)
 
 ## License
 

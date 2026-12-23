@@ -27,8 +27,8 @@ Use the projection operator classes when building a `find()` projection.
 from mongo_aggro import MetaProjection, SliceProjection
 
 projection = {
-    "score": MetaProjection("textScore").model_dump(),
-    "events": SliceProjection([-10, 10]).model_dump(),
+    "score": MetaProjection("textScore"),
+    "events": SliceProjection([-10, 10]),
 }
 ```
 
@@ -40,12 +40,12 @@ Available classes are `ElemMatchProjection`, `MetaProjection`, and
 Update modifiers are explicit classes in `mongo_aggro.operators.update`.
 
 ```python
-from mongo_aggro import IncUpdate, SetUpdate
+from mongo_aggro import IncUpdate, SetUpdate, UpdateSteps
 
-update = {
-    **SetUpdate({"status": "active"}).model_dump(),
-    **IncUpdate({"attempts": 1}).model_dump(),
-}
+update = UpdateSteps(
+    SetUpdate({"status": "active"}),
+    IncUpdate({"attempts": 1}),
+)
 ```
 
 The `*UpdateOperator` names are also exported for callers that prefer the
@@ -64,7 +64,7 @@ expr = (F("status") == "active") & (F("age") > 18)
 
 # Use in Match stage
 pipeline = Pipeline([
-    Match(query=Expr(expression=expr).model_dump())
+    Match(query=Expr(expression=expr))
 ])
 # Outputs: {"$match": {"$expr": {"$and": [
 #     {"$eq": ["$status", "active"]},
@@ -152,7 +152,7 @@ filter_expr = (
 
 # Use in pipeline
 pipeline = Pipeline([
-    Match(query=Expr(expression=filter_expr).model_dump())
+    Match(query=Expr(expression=filter_expr))
 ])
 ```
 
@@ -173,8 +173,8 @@ total = AddExpr(operands=[F("price"), F("tax")])
 # Add multiple values
 pipeline = Pipeline([
     Project(fields={
-        "total": AddExpr(operands=[F("subtotal"), F("tax"), F("shipping")]).model_dump(),
-        "adjusted": AddExpr(operands=[F("price"), 10]).model_dump(),
+        "total": AddExpr(operands=[F("subtotal"), F("tax"), F("shipping")]),
+        "adjusted": AddExpr(operands=[F("price"), 10]),
     })
 ])
 ```
@@ -226,7 +226,7 @@ pipeline = Pipeline([
         "final_price": AddExpr(operands=[
             MultiplyExpr(operands=[F("price"), F("qty")]),
             F("tax")
-        ]).model_dump()
+        ])
     })
 ])
 
@@ -258,7 +258,7 @@ pipeline = Pipeline([
             if_=(F("qty") > 100),
             then="bulk",
             else_="retail"
-        ).model_dump()
+        )
     })
 ])
 
@@ -304,7 +304,7 @@ pipeline = Pipeline([
                 SwitchBranch(case=EqExpr(left=F("status"), right="D"), then="Deleted"),
             ],
             default="Unknown"
-        ).model_dump()
+        )
     })
 ])
 
@@ -356,8 +356,8 @@ from mongo_aggro import F, ToLowerExpr, ToUpperExpr, Project, Pipeline
 
 pipeline = Pipeline([
     Project(fields={
-        "email_normalized": ToLowerExpr(input=F("email")).model_dump(),
-        "code_upper": ToUpperExpr(input=F("countryCode")).model_dump(),
+        "email_normalized": ToLowerExpr(input=F("email")),
+        "code_upper": ToUpperExpr(input=F("countryCode")),
     })
 ])
 ```
@@ -407,7 +407,7 @@ pipeline = Pipeline([
             input=F("items"),
             as_="item",
             cond=GteExpr(left=Field("$$item.price"), right=100)
-        ).model_dump()
+        )
     })
 ])
 
@@ -434,7 +434,7 @@ pipeline = Pipeline([
             input=F("prices"),
             as_="price",
             in_=MultiplyExpr(operands=[Field("$$price"), 1.1])
-        ).model_dump()
+        )
     })
 ])
 
@@ -458,7 +458,7 @@ pipeline = Pipeline([
             input=F("items"),
             initial_value=0,
             in_=AddExpr(operands=[Field("$$value"), Field("$$this.qty")])
-        ).model_dump()
+        )
     })
 ])
 
@@ -492,14 +492,14 @@ pipeline = Pipeline([
             start_date=F("orderDate"),
             unit="day",
             amount=7
-        ).model_dump(),
+        ),
 
         # Subtract 1 month
         "previousMonth": DateSubtractExpr(
             start_date=F("reportDate"),
             unit="month",
             amount=1
-        ).model_dump(),
+        ),
     })
 ])
 
@@ -526,14 +526,14 @@ pipeline = Pipeline([
             start_date=F("orderDate"),
             end_date=F("deliveryDate"),
             unit="day"
-        ).model_dump(),
+        ),
 
         # Age in years
         "age": DateDiffExpr(
             start_date=F("birthDate"),
             end_date="$$NOW",
             unit="year"
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -549,21 +549,21 @@ pipeline = Pipeline([
         "dateStr": DateToStringExpr(
             date=F("createdAt"),
             format="%Y-%m-%d"
-        ).model_dump(),
+        ),
 
         # Full format with time
         "fullDateTime": DateToStringExpr(
             date=F("timestamp"),
             format="%Y-%m-%d %H:%M:%S",
             timezone="UTC"
-        ).model_dump(),
+        ),
 
         # Handle null dates
         "safeDate": DateToStringExpr(
             date=F("optionalDate"),
             format="%Y-%m-%d",
             on_null="N/A"
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -579,7 +579,7 @@ pipeline = Pipeline([
         "parsedDate": DateFromStringExpr(
             date_string=F("dateStr"),
             format="%Y-%m-%d"
-        ).model_dump(),
+        ),
 
         # With error handling
         "safeDate": DateFromStringExpr(
@@ -587,7 +587,7 @@ pipeline = Pipeline([
             format="%m/%d/%Y",
             on_error=datetime(2000, 1, 1),
             on_null=datetime(2000, 1, 1)
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -610,22 +610,22 @@ from mongo_aggro import (
 pipeline = Pipeline([
     Project(fields={
         # String to Date
-        "date": ToDateExpr(input=F("dateString")).model_dump(),
+        "date": ToDateExpr(input=F("dateString")),
 
         # Number to String
-        "idStr": ToStringExpr(input=F("numericId")).model_dump(),
+        "idStr": ToStringExpr(input=F("numericId")),
 
         # String to Integer
-        "count": ToIntExpr(input=F("countStr")).model_dump(),
+        "count": ToIntExpr(input=F("countStr")),
 
         # Integer to Double
-        "price": ToDoubleExpr(input=F("priceInt")).model_dump(),
+        "price": ToDoubleExpr(input=F("priceInt")),
 
         # To Boolean (0/null = false, else true)
-        "isActive": ToBoolExpr(input=F("activeFlag")).model_dump(),
+        "isActive": ToBoolExpr(input=F("activeFlag")),
 
         # String to ObjectId
-        "userId": ToObjectIdExpr(input=F("userIdStr")).model_dump(),
+        "userId": ToObjectIdExpr(input=F("userIdStr")),
     })
 ])
 ```
@@ -643,14 +643,14 @@ pipeline = Pipeline([
             to="int",
             on_error=0,
             on_null=-1
-        ).model_dump(),
+        ),
 
         # Convert to decimal
         "preciseValue": ConvertExpr(
             input=F("value"),
             to="decimal",
             on_error=None
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -665,14 +665,14 @@ from mongo_aggro import F, TypeExpr, CondExpr, Project, Pipeline
 pipeline = Pipeline([
     Project(fields={
         # Get the type of a field
-        "fieldType": TypeExpr(input=F("dynamicField")).model_dump(),
+        "fieldType": TypeExpr(input=F("dynamicField")),
 
         # Conditional based on type
         "value": CondExpr(
             if_=(TypeExpr(input=F("data")) == "string"),
             then=F("data"),
             else_=ToStringExpr(input=F("data"))
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -694,18 +694,18 @@ from mongo_aggro import (
 pipeline = Pipeline([
     Project(fields={
         # Union of two tag arrays (unique values)
-        "allTags": SetUnionExpr(arrays=[F("tags1"), F("tags2")]).model_dump(),
+        "allTags": SetUnionExpr(arrays=[F("tags1"), F("tags2")]),
 
         # Common elements between arrays
         "commonTags": SetIntersectionExpr(
             arrays=[F("userTags"), F("productTags")]
-        ).model_dump(),
+        ),
 
         # Elements in first but not in second
         "uniqueTags": SetDifferenceExpr(
             first=F("allTags"),
             second=F("excludedTags")
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -723,19 +723,19 @@ pipeline = Pipeline([
         # Check if arrays have same elements
         "samePermissions": SetEqualsExpr(
             arrays=[F("userPerms"), F("requiredPerms")]
-        ).model_dump(),
+        ),
 
         # Check if first is subset of second
         "hasAllRequired": SetIsSubsetExpr(
             first=F("requiredSkills"),
             second=F("candidateSkills")
-        ).model_dump(),
+        ),
 
         # Check if any element is truthy
-        "anyPassed": AnyElementTrueExpr(input=F("testResults")).model_dump(),
+        "anyPassed": AnyElementTrueExpr(input=F("testResults")),
 
         # Check if all elements are truthy
-        "allPassed": AllElementsTrueExpr(input=F("checks")).model_dump(),
+        "allPassed": AllElementsTrueExpr(input=F("checks")),
     })
 ])
 ```
@@ -756,7 +756,7 @@ pipeline = Pipeline([
         # Merge defaults with overrides
         "config": MergeObjectsExpr(
             objects=[F("defaults"), F("userSettings"), F("overrides")]
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -771,10 +771,10 @@ from mongo_aggro import (
 pipeline = Pipeline([
     Project(fields={
         # Convert object to array of {k, v} pairs
-        "fieldsArray": ObjectToArrayExpr(input=F("metadata")).model_dump(),
+        "fieldsArray": ObjectToArrayExpr(input=F("metadata")),
 
         # Convert array back to object
-        "rebuiltObject": ArrayToObjectExpr(input=F("pairs")).model_dump(),
+        "rebuiltObject": ArrayToObjectExpr(input=F("pairs")),
     })
 ])
 ```
@@ -790,14 +790,14 @@ pipeline = Pipeline([
         "dynamicValue": GetFieldExpr(
             field=F("fieldName"),
             input=F("doc")
-        ).model_dump(),
+        ),
 
         # Set field dynamically
         "updated": SetFieldExpr(
             field="status",
             input=F("doc"),
             value="processed"
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -827,7 +827,7 @@ pipeline = Pipeline([
                 then=MultiplyExpr(operands=[Field("$$subtotal"), 0.9]),
                 else_=Field("$$subtotal")
             )
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -844,16 +844,16 @@ from mongo_aggro import F, ArrayElemAtExpr, FirstNExpr, LastNExpr, Project
 pipeline = Pipeline([
     Project(fields={
         # Get first element
-        "first": ArrayElemAtExpr(array=F("items"), index=0).model_dump(),
+        "first": ArrayElemAtExpr(array=F("items"), index=0),
 
         # Get last element (negative index)
-        "last": ArrayElemAtExpr(array=F("items"), index=-1).model_dump(),
+        "last": ArrayElemAtExpr(array=F("items"), index=-1),
 
         # Get first 3 elements
-        "top3": FirstNExpr(input=F("scores"), n=3).model_dump(),
+        "top3": FirstNExpr(input=F("scores"), n=3),
 
         # Get last 3 elements
-        "bottom3": LastNExpr(input=F("scores"), n=3).model_dump(),
+        "bottom3": LastNExpr(input=F("scores"), n=3),
     })
 ])
 ```
@@ -870,16 +870,16 @@ pipeline = Pipeline([
         # Concatenate multiple arrays
         "allItems": ConcatArraysExpr(
             arrays=[F("items1"), F("items2"), F("items3")]
-        ).model_dump(),
+        ),
 
         # Sort array by field
         "sortedByScore": SortArrayExpr(
             input=F("players"),
             sort_by={"score": -1}
-        ).model_dump(),
+        ),
 
         # Reverse array
-        "reversed": ReverseArrayExpr(input=F("items")).model_dump(),
+        "reversed": ReverseArrayExpr(input=F("items")),
     })
 ])
 ```
@@ -894,16 +894,16 @@ from mongo_aggro import (
 pipeline = Pipeline([
     Project(fields={
         # Check if value is in array
-        "isAdmin": InArrayExpr(value="admin", array=F("roles")).model_dump(),
+        "isAdmin": InArrayExpr(value="admin", array=F("roles")),
 
         # Find index of value
         "position": IndexOfArrayExpr(
             array=F("items"),
             value="target"
-        ).model_dump(),
+        ),
 
         # Check if field is an array
-        "isList": IsArrayExpr(input=F("data")).model_dump(),
+        "isList": IsArrayExpr(input=F("data")),
     })
 ])
 ```
@@ -916,10 +916,10 @@ from mongo_aggro import F, RangeExpr, Project
 pipeline = Pipeline([
     Project(fields={
         # Generate [0, 2, 4, 6, 8]
-        "evenNumbers": RangeExpr(start=0, end=10, step=2).model_dump(),
+        "evenNumbers": RangeExpr(start=0, end=10, step=2),
 
         # Generate indices based on array size
-        "indices": RangeExpr(start=0, end=F("count")).model_dump(),
+        "indices": RangeExpr(start=0, end=F("count")),
     })
 ])
 ```
@@ -939,24 +939,24 @@ from mongo_aggro import (
 pipeline = Pipeline([
     Project(fields={
         # Trim whitespace from both ends
-        "cleaned": TrimExpr(input=F("text")).model_dump(),
+        "cleaned": TrimExpr(input=F("text")),
 
         # Trim specific characters
-        "noQuotes": TrimExpr(input=F("text"), chars="\"'").model_dump(),
+        "noQuotes": TrimExpr(input=F("text"), chars="\"'"),
 
         # Replace first occurrence
         "fixedOnce": ReplaceOneExpr(
             input=F("text"),
             find="old",
             replacement="new"
-        ).model_dump(),
+        ),
 
         # Replace all occurrences
         "fixedAll": ReplaceAllExpr(
             input=F("text"),
             find=" ",
             replacement="_"
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -975,19 +975,19 @@ pipeline = Pipeline([
             input=F("email"),
             regex=r"^[\\w.-]+@[\\w.-]+\\.\\w+$",
             options="i"
-        ).model_dump(),
+        ),
 
         # Find first number in string
         "firstNumber": RegexFindExpr(
             input=F("text"),
             regex=r"\\d+"
-        ).model_dump(),
+        ),
 
         # Find all words
         "allWords": RegexFindAllExpr(
             input=F("text"),
             regex=r"\\w+"
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -1000,13 +1000,13 @@ from mongo_aggro import F, SubstrCPExpr, StrLenCPExpr, StrCaseCmpExpr, Project
 pipeline = Pipeline([
     Project(fields={
         # Get first 10 characters
-        "preview": SubstrCPExpr(input=F("content"), start=0, length=10).model_dump(),
+        "preview": SubstrCPExpr(input=F("content"), start=0, length=10),
 
         # Get string length
-        "length": StrLenCPExpr(input=F("text")).model_dump(),
+        "length": StrLenCPExpr(input=F("text")),
 
         # Case-insensitive comparison
-        "comparison": StrCaseCmpExpr(first=F("a"), second=F("b")).model_dump(),
+        "comparison": StrCaseCmpExpr(first=F("a"), second=F("b")),
     })
 ])
 ```
@@ -1025,16 +1025,16 @@ from mongo_aggro import (
 pipeline = Pipeline([
     Project(fields={
         # Round up
-        "ceiling": CeilExpr(input=F("value")).model_dump(),
+        "ceiling": CeilExpr(input=F("value")),
 
         # Round down
-        "floor": FloorExpr(input=F("value")).model_dump(),
+        "floor": FloorExpr(input=F("value")),
 
         # Round to 2 decimal places
-        "rounded": RoundExpr(input=F("price"), place=2).model_dump(),
+        "rounded": RoundExpr(input=F("price"), place=2),
 
         # Truncate (remove decimals)
-        "truncated": TruncExpr(input=F("value")).model_dump(),
+        "truncated": TruncExpr(input=F("value")),
     })
 ])
 ```
@@ -1049,22 +1049,22 @@ from mongo_aggro import (
 pipeline = Pipeline([
     Project(fields={
         # Square root
-        "sqrt": SqrtExpr(input=F("value")).model_dump(),
+        "sqrt": SqrtExpr(input=F("value")),
 
         # Power (value^2)
-        "squared": PowExpr(base=F("value"), exponent=2).model_dump(),
+        "squared": PowExpr(base=F("value"), exponent=2),
 
         # e^x
-        "exp": ExpExpr(input=F("x")).model_dump(),
+        "exp": ExpExpr(input=F("x")),
 
         # Natural log
-        "ln": LnExpr(input=F("value")).model_dump(),
+        "ln": LnExpr(input=F("value")),
 
         # Log base 10
-        "log10": Log10Expr(input=F("value")).model_dump(),
+        "log10": Log10Expr(input=F("value")),
 
         # Log with custom base
-        "log2": LogExpr(input=F("value"), base=2).model_dump(),
+        "log2": LogExpr(input=F("value"), base=2),
     })
 ])
 ```
@@ -1081,10 +1081,10 @@ from mongo_aggro import F, LiteralExpr, Project
 pipeline = Pipeline([
     Project(fields={
         # Return "$field" as a literal string, not field reference
-        "dollarSign": LiteralExpr(value="$field").model_dump(),
+        "dollarSign": LiteralExpr(value="$field"),
 
         # Return literal array
-        "staticArray": LiteralExpr(value=[1, 2, 3]).model_dump(),
+        "staticArray": LiteralExpr(value=[1, 2, 3]),
     })
 ])
 ```
@@ -1097,7 +1097,7 @@ from mongo_aggro import F, RandExpr, MultiplyExpr, FloorExpr, Project
 pipeline = Pipeline([
     Project(fields={
         # Random float between 0 and 1
-        "random": RandExpr().model_dump(),
+        "random": RandExpr(),
 
         # Random integer 1-100
         "randomInt": FloorExpr(
@@ -1105,7 +1105,7 @@ pipeline = Pipeline([
                 MultiplyExpr(operands=[RandExpr(), 100]),
                 1
             ])
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -1126,12 +1126,12 @@ from mongo_aggro import (
 pipeline = Pipeline([
     Project(fields={
         # Convert degrees to radians first
-        "angleRad": DegreesToRadiansExpr(input=F("angleDeg")).model_dump(),
+        "angleRad": DegreesToRadiansExpr(input=F("angleDeg")),
 
         # Trig functions (input in radians)
-        "sine": SinExpr(input=F("angle")).model_dump(),
-        "cosine": CosExpr(input=F("angle")).model_dump(),
-        "tangent": TanExpr(input=F("angle")).model_dump(),
+        "sine": SinExpr(input=F("angle")),
+        "cosine": CosExpr(input=F("angle")),
+        "tangent": TanExpr(input=F("angle")),
     })
 ])
 ```
@@ -1147,20 +1147,20 @@ from mongo_aggro import (
 pipeline = Pipeline([
     Project(fields={
         # Inverse trig (returns radians)
-        "arcSine": AsinExpr(input=F("ratio")).model_dump(),
-        "arcCosine": AcosExpr(input=F("ratio")).model_dump(),
-        "arcTangent": AtanExpr(input=F("ratio")).model_dump(),
+        "arcSine": AsinExpr(input=F("ratio")),
+        "arcCosine": AcosExpr(input=F("ratio")),
+        "arcTangent": AtanExpr(input=F("ratio")),
 
         # Two-argument arctangent for proper quadrant
-        "angle": Atan2Expr(y=F("y"), x=F("x")).model_dump(),
+        "angle": Atan2Expr(y=F("y"), x=F("x")),
 
         # Hyperbolic functions
-        "sinhVal": SinhExpr(input=F("value")).model_dump(),
-        "coshVal": CoshExpr(input=F("value")).model_dump(),
-        "tanhVal": TanhExpr(input=F("value")).model_dump(),
+        "sinhVal": SinhExpr(input=F("value")),
+        "coshVal": CoshExpr(input=F("value")),
+        "tanhVal": TanhExpr(input=F("value")),
 
         # Convert radians back to degrees
-        "angleDeg": RadiansToDegreesExpr(input=F("angleRad")).model_dump(),
+        "angleDeg": RadiansToDegreesExpr(input=F("angleRad")),
     })
 ])
 ```
@@ -1179,16 +1179,16 @@ from mongo_aggro import (
 pipeline = Pipeline([
     Project(fields={
         # Bitwise AND (check if flag is set)
-        "hasFlag": BitAndExpr(operands=[F("flags"), 0x04]).model_dump(),
+        "hasFlag": BitAndExpr(operands=[F("flags"), 0x04]),
 
         # Bitwise OR (set flags)
-        "withFlag": BitOrExpr(operands=[F("flags"), 0x02]).model_dump(),
+        "withFlag": BitOrExpr(operands=[F("flags"), 0x02]),
 
         # Bitwise XOR (toggle flag)
-        "toggled": BitXorExpr(operands=[F("flags"), 0x01]).model_dump(),
+        "toggled": BitXorExpr(operands=[F("flags"), 0x01]),
 
         # Bitwise NOT (invert all bits)
-        "inverted": BitNotExpr(input=F("value")).model_dump(),
+        "inverted": BitNotExpr(input=F("value")),
     })
 ])
 ```
@@ -1205,13 +1205,13 @@ from mongo_aggro import F, BsonSizeExpr, BinarySizeExpr, Project
 pipeline = Pipeline([
     Project(fields={
         # Size of embedded document in bytes
-        "docSize": BsonSizeExpr(input=F("metadata")).model_dump(),
+        "docSize": BsonSizeExpr(input=F("metadata")),
 
         # Size of entire document
-        "totalSize": BsonSizeExpr(input="$$ROOT").model_dump(),
+        "totalSize": BsonSizeExpr(input="$$ROOT"),
 
         # Size of string/binary data
-        "dataSize": BinarySizeExpr(input=F("content")).model_dump(),
+        "dataSize": BinarySizeExpr(input=F("content")),
     })
 ])
 ```
@@ -1232,13 +1232,13 @@ from mongo_aggro import (
 
 pipeline = Pipeline([
     Project(fields={
-        "year": YearExpr(date=F("createdAt")).model_dump(),
-        "month": MonthExpr(date=F("createdAt")).model_dump(),
-        "day": DayOfMonthExpr(date=F("createdAt")).model_dump(),
-        "dayOfWeek": DayOfWeekExpr(date=F("createdAt")).model_dump(),
-        "hour": HourExpr(date=F("createdAt")).model_dump(),
-        "minute": MinuteExpr(date=F("createdAt")).model_dump(),
-        "second": SecondExpr(date=F("createdAt")).model_dump(),
+        "year": YearExpr(date=F("createdAt")),
+        "month": MonthExpr(date=F("createdAt")),
+        "day": DayOfMonthExpr(date=F("createdAt")),
+        "dayOfWeek": DayOfWeekExpr(date=F("createdAt")),
+        "hour": HourExpr(date=F("createdAt")),
+        "minute": MinuteExpr(date=F("createdAt")),
+        "second": SecondExpr(date=F("createdAt")),
     })
 ])
 
@@ -1248,7 +1248,7 @@ pipeline = Pipeline([
         "localHour": HourExpr(
             date=F("createdAt"),
             timezone="America/New_York"
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -1263,16 +1263,16 @@ from mongo_aggro import (
 pipeline = Pipeline([
     Project(fields={
         # ISO week number (1-53)
-        "isoWeek": IsoWeekExpr(date=F("date")).model_dump(),
+        "isoWeek": IsoWeekExpr(date=F("date")),
 
         # ISO week-numbering year
-        "isoYear": IsoWeekYearExpr(date=F("date")).model_dump(),
+        "isoYear": IsoWeekYearExpr(date=F("date")),
 
         # ISO day of week (1=Monday, 7=Sunday)
-        "isoDayOfWeek": IsoDayOfWeekExpr(date=F("date")).model_dump(),
+        "isoDayOfWeek": IsoDayOfWeekExpr(date=F("date")),
 
         # Standard week (0-53, Sunday start)
-        "week": WeekExpr(date=F("date")).model_dump(),
+        "week": WeekExpr(date=F("date")),
     })
 ])
 ```
@@ -1289,7 +1289,7 @@ pipeline = Pipeline([
             year=F("year"),
             month=F("month"),
             day=F("day")
-        ).model_dump(),
+        ),
 
         # With time components
         "timestamp": DateFromPartsExpr(
@@ -1300,7 +1300,7 @@ pipeline = Pipeline([
             minute=30,
             second=0,
             timezone="UTC"
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -1313,13 +1313,13 @@ from mongo_aggro import F, DateToPartsExpr, Project
 pipeline = Pipeline([
     Project(fields={
         # Extract all date parts at once
-        "parts": DateToPartsExpr(date=F("timestamp")).model_dump(),
+        "parts": DateToPartsExpr(date=F("timestamp")),
 
         # With ISO format
         "isoParts": DateToPartsExpr(
             date=F("timestamp"),
             iso8601=True
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -1335,21 +1335,21 @@ pipeline = Pipeline([
         "startOfDay": DateTruncExpr(
             date=F("timestamp"),
             unit="day"
-        ).model_dump(),
+        ),
 
         # Truncate to start of week (Monday)
         "startOfWeek": DateTruncExpr(
             date=F("timestamp"),
             unit="week",
             start_of_week="monday"
-        ).model_dump(),
+        ),
 
         # Truncate to 15-minute intervals
         "quarter": DateTruncExpr(
             date=F("timestamp"),
             unit="minute",
             bin_size=15
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -1407,14 +1407,14 @@ pipeline = Pipeline([
                 output=F("price"),
                 by=-1,
                 default=0
-            ).model_dump(),
+            ),
 
             # Next day's price
             "nextPrice": ShiftExpr(
                 output=F("price"),
                 by=1,
                 default=None
-            ).model_dump(),
+            ),
         }
     )
 ])
@@ -1431,13 +1431,13 @@ pipeline = Pipeline([
         sort_by={"date": 1},
         output={
             # Exponential moving average with N periods
-            "ema5": ExpMovingAvgExpr(input=F("price"), n=5).model_dump(),
+            "ema5": ExpMovingAvgExpr(input=F("price"), n=5),
 
             # EMA with explicit alpha
             "emaAlpha": ExpMovingAvgExpr(
                 input=F("price"),
                 alpha=0.2
-            ).model_dump(),
+            ),
         }
     )
 ])
@@ -1459,13 +1459,13 @@ pipeline = Pipeline([
             "velocity": DerivativeExpr(
                 input=F("position"),
                 unit="second"
-            ).model_dump(),
+            ),
 
             # Cumulative area under curve
             "totalEnergy": IntegralExpr(
                 input=F("power"),
                 unit="hour"
-            ).model_dump(),
+            ),
         }
     )
 ])
@@ -1484,10 +1484,10 @@ pipeline = Pipeline([
         sort_by={"date": 1},
         output={
             # Population covariance
-            "covPop": CovariancePopExpr(array=[F("x"), F("y")]).model_dump(),
+            "covPop": CovariancePopExpr(array=[F("x"), F("y")]),
 
             # Sample covariance
-            "covSamp": CovarianceSampExpr(array=[F("x"), F("y")]).model_dump(),
+            "covSamp": CovarianceSampExpr(array=[F("x"), F("y")]),
         }
     )
 ])
@@ -1506,10 +1506,10 @@ pipeline = Pipeline([
         sort_by={"timestamp": 1},
         output={
             # Linear interpolation for missing values
-            "smoothedValue": LinearFillExpr(input=F("reading")).model_dump(),
+            "smoothedValue": LinearFillExpr(input=F("reading")),
 
             # Last observation carried forward
-            "filledValue": LocfExpr(input=F("reading")).model_dump(),
+            "filledValue": LocfExpr(input=F("reading")),
         }
     )
 ])
@@ -1531,27 +1531,27 @@ pipeline = Pipeline([
             "topPlayer": TopExpr(
                 sort_by={"score": -1},
                 output=F("name")
-            ).model_dump(),
+            ),
 
             # Single bottom scorer
             "bottomPlayer": BottomExpr(
                 sort_by={"score": -1},
                 output=F("name")
-            ).model_dump(),
+            ),
 
             # Top 3 scores
             "top3": TopNWindowExpr(
                 n=3,
                 sort_by={"score": -1},
                 output={"name": F("name"), "score": F("score")}
-            ).model_dump(),
+            ),
 
             # Bottom 3 scores
             "bottom3": BottomNWindowExpr(
                 n=3,
                 sort_by={"score": -1},
                 output={"name": F("name"), "score": F("score")}
-            ).model_dump(),
+            ),
         }
     )
 ])
@@ -1574,7 +1574,7 @@ from mongo_aggro.expressions import EncStrContainsExpr
 Match(query=Expr(expression=EncStrContainsExpr(
     input=F("encryptedEmail"),
     substring="@example.com"
-)).model_dump())
+)))
 # {"$match": {"$expr": {"$encStrContains": {
 #     "input": "$encryptedEmail",
 #     "substring": "@example.com"
@@ -1590,7 +1590,7 @@ from mongo_aggro.expressions import EncStrStartsWithExpr
 Match(query=Expr(expression=EncStrStartsWithExpr(
     input=F("encryptedName"),
     prefix="John"
-)).model_dump())
+)))
 ```
 
 ### EncStrEndsWithExpr - Suffix Search
@@ -1602,7 +1602,7 @@ from mongo_aggro.expressions import EncStrEndsWithExpr
 Match(query=Expr(expression=EncStrEndsWithExpr(
     input=F("encryptedDomain"),
     suffix=".org"
-)).model_dump())
+)))
 ```
 
 ### EncStrNormalizedEqExpr - Normalized Equality
@@ -1614,7 +1614,7 @@ from mongo_aggro.expressions import EncStrNormalizedEqExpr
 Match(query=Expr(expression=EncStrNormalizedEqExpr(
     input=F("encryptedUsername"),
     value="admin"
-)).model_dump())
+)))
 ```
 
 ---
@@ -1634,8 +1634,8 @@ from mongo_aggro import (
 pipeline = Pipeline([
     # Filter active orders
     Match(query=Expr(expression=(
-        (F("status") == "confirmed") & (F("items").model_dump() != [])
-    )).model_dump()),
+        (F("status") == "confirmed") & (F("items") != [])
+    ))),
 
     # Calculate line totals and apply bulk discount
     Project(fields={
@@ -1650,7 +1650,7 @@ pipeline = Pipeline([
                     Field("$$this.qty")
                 ])
             ])
-        ).model_dump(),
+        ),
         "itemCount": {"$size": "$items"},
     }),
 
@@ -1662,7 +1662,7 @@ pipeline = Pipeline([
             if_=(F("itemCount") > 10),
             then=MultiplyExpr(operands=[F("lineTotal"), 0.1]),
             else_=0
-        ).model_dump(),
+        ),
     }),
 ])
 ```
@@ -1695,12 +1695,12 @@ pipeline = Pipeline([
                 ),
             ],
             default="inactive"
-        ).model_dump(),
+        ),
         "hasProfile": CondExpr(
             if_=(F("profile") != None),
             then=True,
             else_=False
-        ).model_dump(),
+        ),
     })
 ])
 ```
@@ -1720,7 +1720,7 @@ Match(query=And(conditions=[
     {"status": "active"},
     {"age": {"$gte": 18}},
     {"verified": True},
-]).model_dump())
+]))
 # {"$match": {"$and": [{"status": "active"}, {"age": {"$gte": 18}}, {"verified": true}]}}
 ```
 
@@ -1734,7 +1734,7 @@ from mongo_aggro import Or, Match
 Match(query=Or(conditions=[
     {"status": "active"},
     {"status": "pending"},
-]).model_dump())
+]))
 # {"$match": {"$or": [{"status": "active"}, {"status": "pending"}]}}
 ```
 
@@ -1773,7 +1773,7 @@ Allows use of aggregation expressions in query context.
 from mongo_aggro import Expr, Match
 
 # Compare two fields
-Match(query=Expr(expression={"$eq": ["$field1", "$field2"]}).model_dump())
+Match(query=Expr(expression={"$eq": ["$field1", "$field2"]}))
 
 # Complex expression
 Match(query=Expr(expression={
@@ -1781,7 +1781,7 @@ Match(query=Expr(expression={
         {"$gt": ["$quantity", "$minQuantity"]},
         {"$lt": ["$price", "$maxPrice"]},
     ]
-}).model_dump())
+}))
 ```
 
 ## Comparison Operators
@@ -1938,13 +1938,13 @@ pipeline = Pipeline([
 
 # Or using operator classes
 Match(query=And(conditions=[
-    In(values=["active", "pending"]).model_dump(),  # for status field
-    {"age": {**Gte(value=18).model_dump(), **Lte(value=65).model_dump()}},
+    In(values=["active", "pending"]),  # for status field
+    {"age": {**Gte(value=18), **Lte(value=65)}},
     Or(conditions=[
         {"priority": "high"},
         {"amount": {"$gt": 1000}},
-    ]).model_dump(),
-]).model_dump())
+    ]),
+]))
 ```
 
 ## Using Operators with Fields
@@ -1962,9 +1962,9 @@ Match(query={
 })
 
 # Using operator classes for reusability
-age_filter = Gte(value=18).model_dump()
-status_filter = In(values=["active", "pending"]).model_dump()
-name_filter = Regex(pattern="^John", options="i").model_dump()
+age_filter = Gte(value=18)
+status_filter = In(values=["active", "pending"])
+name_filter = Regex(pattern="^John", options="i")
 
 Match(query={
     "age": age_filter,
@@ -1985,15 +1985,15 @@ Check if all specified bits are 0 or 1.
 from mongo_aggro import BitsAllClear, BitsAllSet, Match
 
 # Using bitmask: match where bits 0, 1, and 5 are all 0
-Match(query={"flags": BitsAllClear(mask=35).model_dump()})
+Match(query={"flags": BitsAllClear(mask=35)})
 # {"$match": {"flags": {"$bitsAllClear": 35}}}
 
 # Using bit positions array
-Match(query={"flags": BitsAllClear(mask=[0, 1, 5]).model_dump()})
+Match(query={"flags": BitsAllClear(mask=[0, 1, 5])})
 # {"$match": {"flags": {"$bitsAllClear": [0, 1, 5]}}}
 
 # Match where all bits are set
-Match(query={"permissions": BitsAllSet(mask=7).model_dump()})
+Match(query={"permissions": BitsAllSet(mask=7)})
 # {"$match": {"permissions": {"$bitsAllSet": 7}}}
 ```
 
@@ -2005,10 +2005,10 @@ Check if any of the specified bits are 0 or 1.
 from mongo_aggro import BitsAnyClear, BitsAnySet, Match
 
 # Match if any of bits 1 or 5 is clear
-Match(query={"flags": BitsAnyClear(mask=[1, 5]).model_dump()})
+Match(query={"flags": BitsAnyClear(mask=[1, 5])})
 
 # Match if any of bits in mask are set
-Match(query={"flags": BitsAnySet(mask=35).model_dump()})
+Match(query={"flags": BitsAnySet(mask=35)})
 ```
 
 ## Geospatial Query Operators
@@ -2030,7 +2030,7 @@ Match(query={
                 [-100, 60], [-100, 0], [100, 0], [100, 60], [-100, 60]
             ]]
         }
-    ).model_dump()
+    )
 })
 ```
 
@@ -2050,14 +2050,14 @@ Match(query={
                 [-100, 60], [-100, 0], [100, 0], [100, 60], [-100, 60]
             ]]
         }
-    ).model_dump()
+    )
 })
 
 # Using legacy box format
 Match(query={
     "location": GeoWithin(
         box=[[-100, -100], [100, 100]]
-    ).model_dump()
+    )
 })
 ```
 
@@ -2074,7 +2074,7 @@ Match(query={
         geometry={"type": "Point", "coordinates": [-73.9667, 40.78]},
         max_distance=5000,
         min_distance=1000
-    ).model_dump()
+    )
 })
 
 # Spherical calculation
@@ -2082,7 +2082,7 @@ Match(query={
     "location": NearSphere(
         geometry={"type": "Point", "coordinates": [-73.9667, 40.78]},
         max_distance=5000
-    ).model_dump()
+    )
 })
 ```
 
@@ -2096,7 +2096,7 @@ Match where field value % divisor == remainder.
 from mongo_aggro import Mod, Match
 
 # Find documents where quantity is even
-Match(query={"quantity": Mod(divisor=2, remainder=0).model_dump()})
+Match(query={"quantity": Mod(divisor=2, remainder=0)})
 # {"$match": {"quantity": {"$mod": [2, 0]}}}
 ```
 
@@ -2114,7 +2114,7 @@ Match(query=JsonSchema(json_schema={
         "name": {"bsonType": "string", "minLength": 1},
         "email": {"bsonType": "string", "pattern": "^.+@.+$"}
     }
-}).model_dump())
+}))
 ```
 
 ### Where
@@ -2126,7 +2126,7 @@ from mongo_aggro import Where, Match
 
 Match(query=Where(
     expression="this.credits == this.debits"
-).model_dump())
+))
 # {"$match": {"$where": "this.credits == this.debits"}}
 ```
 
@@ -2138,7 +2138,7 @@ Perform text search on text-indexed fields.
 from mongo_aggro import Text, Match
 
 # Simple text search
-Match(query=Text(search="coffee shop").model_dump())
+Match(query=Text(search="coffee shop"))
 # {"$match": {"$text": {"$search": "coffee shop"}}}
 
 # With language and case sensitivity
@@ -2147,5 +2147,5 @@ Match(query=Text(
     language="fr",
     case_sensitive=True,
     diacritic_sensitive=True
-).model_dump())
+))
 ```

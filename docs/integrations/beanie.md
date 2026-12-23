@@ -12,8 +12,8 @@ pip install mongo-aggro beanie
 
 ## Basic Usage
 
-The Pipeline class implements `__iter__`, so you can pass it directly to
-Beanie's aggregate method without calling `to_list()`:
+The `Pipeline` class is iterable, so you can pass it directly to Beanie's
+aggregate method without calling `to_list()`:
 
 ```python
 from beanie import Document, init_beanie
@@ -300,7 +300,7 @@ return await q.paginate_and_cast(
 
 ## Tips for Beanie Integration
 
-1. **Pass Pipeline directly** - It implements `__iter__` for direct use
+1. **Pass Pipeline directly** - It is iterable for direct use
 2. **Use sort constants** - `ASCENDING` and `DESCENDING` for readability
 3. **Use `with_sort()` for pagination** - Integrates with pagination utilities
 4. **Use `extend_raw()` for complex stages** - When typed classes don't cover

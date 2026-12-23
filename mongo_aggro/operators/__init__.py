@@ -68,6 +68,7 @@ from mongo_aggro.operators.update import (
     UnsetUpdate,
     UnsetUpdateOperator,
     UpdateOperator,
+    UpdateSteps,
 )
 
 __all__ = [
@@ -122,6 +123,7 @@ __all__ = [
     "SliceProjection",
     # Update operators
     "UpdateOperator",
+    "UpdateSteps",
     "SetUpdateOperator",
     "PushUpdateOperator",
     "AddToSetUpdateOperator",

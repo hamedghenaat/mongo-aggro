@@ -8,6 +8,9 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mongo_aggro.expressions import ExpressionBase, Variable
+from mongo_aggro.expressions.base import Field as FieldReference
+
 
 class AddFields(BaseModel):
     """
@@ -18,7 +21,11 @@ class AddFields(BaseModel):
         {"$addFields": {"isActive": true, "score": {"$sum": "$marks"}}}
     """
 
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+    model_config = ConfigDict(
+        populate_by_name=True,
+        extra="forbid",
+        arbitrary_types_allowed=True,
+    )
 
     fields: dict[str, Any] = Field(..., description="Fields to add")
 
@@ -72,9 +79,15 @@ class ReplaceRoot(BaseModel):
         {"$replaceRoot": {"newRoot": "$nested"}}
     """
 
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+    model_config = ConfigDict(
+        populate_by_name=True,
+        extra="forbid",
+        arbitrary_types_allowed=True,
+    )
 
-    new_root: str | dict[str, Any] = Field(
+    new_root: (
+        str | FieldReference | Variable | ExpressionBase | dict[str, Any]
+    ) = Field(
         ...,
         validation_alias="newRoot",
         serialization_alias="newRoot",
@@ -94,11 +107,15 @@ class ReplaceWith(BaseModel):
         {"$replaceWith": "$embedded"}
     """
 
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
-
-    expression: str | dict[str, Any] = Field(
-        ..., description="Expression for new document"
+    model_config = ConfigDict(
+        populate_by_name=True,
+        extra="forbid",
+        arbitrary_types_allowed=True,
     )
+
+    expression: (
+        str | FieldReference | Variable | ExpressionBase | dict[str, Any]
+    ) = Field(..., description="Expression for new document")
 
     def model_dump(self, **kwargs: Any) -> dict[str, Any]:
         return {"$replaceWith": self.expression}

@@ -1,6 +1,6 @@
 [project]
 name = "mongo-aggro"
-version = "0.3.0"
+version = "0.3.1"
 description = "MongoDB Aggregation Pipeline Builder with Pydantic"
 readme = "README.md"
 license = "MIT"

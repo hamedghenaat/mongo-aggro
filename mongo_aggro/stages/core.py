@@ -4,9 +4,13 @@ This module contains the fundamental stages used in most aggregation pipelines:
 Match, Project, Group, Sort, Limit, Skip, and Count.
 """
 
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from mongo_aggro.base import serialize_value
+from mongo_aggro.operators.base import QueryOperator
 
 
 class Match(BaseModel):
@@ -23,10 +27,12 @@ class Match(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
-    query: dict[str, Any] = Field(..., description="Query filter conditions")
+    query: Mapping[str, Any] | QueryOperator = Field(
+        ..., description="Query filter conditions"
+    )
 
     def model_dump(self, **kwargs: Any) -> dict[str, Any]:
-        return {"$match": self.query}
+        return {"$match": serialize_value(self.query)}
 
 
 class Project(BaseModel):
@@ -48,7 +54,7 @@ class Project(BaseModel):
     )
 
     def model_dump(self, **kwargs: Any) -> dict[str, Any]:
-        return {"$project": self.fields}
+        return {"$project": serialize_value(self.fields)}
 
 
 class Group(BaseModel):
@@ -84,8 +90,14 @@ class Group(BaseModel):
     )
 
     def model_dump(self, **kwargs: Any) -> dict[str, Any]:
-        result = {"_id": self.id}
-        result.update(self.accumulators)
+        result = {"_id": serialize_value(self.id)}
+        from mongo_aggro.accumulators import Accumulator
+
+        for name, accumulator in self.accumulators.items():
+            if isinstance(accumulator, Accumulator):
+                result.update(serialize_value(accumulator))
+            else:
+                result[name] = serialize_value(accumulator)
         return {"$group": result}
 
 

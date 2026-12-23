@@ -1,5 +1,9 @@
 # Pipeline API
 
+Use `len(pipeline)` to check the number of stages and
+`for stage in pipeline` to iterate over their MongoDB representations. The
+pipeline can be passed directly to a driver's aggregation method.
+
 ::: mongo_aggro.Pipeline
     options:
       show_root_heading: true
@@ -8,5 +12,6 @@
         - __init__
         - add_stage
         - to_list
-        - __len__
-        - __iter__
+        - with_sort
+        - extend
+        - extend_raw

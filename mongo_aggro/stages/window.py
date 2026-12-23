@@ -8,6 +8,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mongo_aggro.expressions import ExpressionBase, Variable
+from mongo_aggro.expressions.base import Field as FieldReference
+
 
 class SetWindowFields(BaseModel):
     """
@@ -26,9 +29,20 @@ class SetWindowFields(BaseModel):
         ... ).model_dump()
     """
 
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+    model_config = ConfigDict(
+        populate_by_name=True,
+        extra="forbid",
+        arbitrary_types_allowed=True,
+    )
 
-    partition_by: str | dict[str, Any] | None = Field(
+    partition_by: (
+        str
+        | FieldReference
+        | Variable
+        | ExpressionBase
+        | dict[str, Any]
+        | None
+    ) = Field(
         default=None,
         validation_alias="partitionBy",
         serialization_alias="partitionBy",
@@ -97,12 +111,23 @@ class Fill(BaseModel):
         ... ).model_dump()
     """
 
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+    model_config = ConfigDict(
+        populate_by_name=True,
+        extra="forbid",
+        arbitrary_types_allowed=True,
+    )
 
     output: dict[str, Any] = Field(
         ..., description="Output field specifications"
     )
-    partition_by: str | dict[str, Any] | None = Field(
+    partition_by: (
+        str
+        | FieldReference
+        | Variable
+        | ExpressionBase
+        | dict[str, Any]
+        | None
+    ) = Field(
         default=None,
         validation_alias="partitionBy",
         serialization_alias="partitionBy",

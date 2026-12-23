@@ -9,6 +9,8 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from mongo_aggro.base import Pipeline
+from mongo_aggro.expressions import ExpressionBase, Variable
+from mongo_aggro.expressions.base import Field as FieldReference
 
 
 class SortByCount(BaseModel):
@@ -20,14 +22,25 @@ class SortByCount(BaseModel):
         {"$sortByCount": "$category"}
     """
 
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+    field: str | FieldReference | Variable | ExpressionBase = Field(
+        ..., description="Field to group and count by"
+    )
 
-    field: str = Field(..., description="Field to group and count by")
+    model_config = ConfigDict(
+        populate_by_name=True,
+        extra="forbid",
+        arbitrary_types_allowed=True,
+    )
 
     def model_dump(self, **kwargs: Any) -> dict[str, Any]:
-        field_path = (
-            f"${self.field}" if not self.field.startswith("$") else self.field
-        )
+        if isinstance(self.field, str):
+            field_path: str | FieldReference | Variable | ExpressionBase = (
+                f"${self.field}"
+                if not self.field.startswith("$")
+                else self.field
+            )
+        else:
+            field_path = self.field
         return {"$sortByCount": field_path}
 
 
@@ -46,7 +59,11 @@ class Facet(BaseModel):
         }}
     """
 
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+    model_config = ConfigDict(
+        populate_by_name=True,
+        extra="forbid",
+        arbitrary_types_allowed=True,
+    )
 
     pipelines: dict[str, Pipeline | list[dict[str, Any]]] = Field(
         ..., description="Named pipelines"
@@ -81,9 +98,15 @@ class Bucket(BaseModel):
         }}
     """
 
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+    model_config = ConfigDict(
+        populate_by_name=True,
+        extra="forbid",
+        arbitrary_types_allowed=True,
+    )
 
-    group_by: str | dict[str, Any] = Field(
+    group_by: (
+        str | FieldReference | Variable | ExpressionBase | dict[str, Any]
+    ) = Field(
         ...,
         validation_alias="groupBy",
         serialization_alias="groupBy",
@@ -118,9 +141,15 @@ class BucketAuto(BaseModel):
         {"$bucketAuto": {"groupBy": "$age", "buckets": 5}}
     """
 
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+    model_config = ConfigDict(
+        populate_by_name=True,
+        extra="forbid",
+        arbitrary_types_allowed=True,
+    )
 
-    group_by: str | dict[str, Any] = Field(
+    group_by: (
+        str | FieldReference | Variable | ExpressionBase | dict[str, Any]
+    ) = Field(
         ...,
         validation_alias="groupBy",
         serialization_alias="groupBy",

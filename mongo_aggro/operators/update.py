@@ -4,9 +4,12 @@ Each class represents one update modifier and serializes to the modifier's
 MongoDB spelling. The classes are also usable in nested update documents.
 """
 
+from collections.abc import Iterator, Mapping
 from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, model_serializer
+
+from mongo_aggro.base import serialize_value
 
 
 class UpdateOperator(BaseModel):
@@ -26,6 +29,40 @@ class UpdateOperator(BaseModel):
     @model_serializer
     def serialize(self) -> dict[str, Any]:
         return {self._operator: self.value}
+
+
+class UpdateSteps(Mapping[str, Any]):
+    """A mapping-compatible document containing update modifiers.
+
+    ``UpdateSteps`` can be passed directly to a MongoDB update method. Each
+    modifier is serialized when the mapping is read, so callers do not need to
+    call ``model_dump`` on individual update operators.
+    """
+
+    def __init__(self, *steps: UpdateOperator | Mapping[str, Any]) -> None:
+        self._steps = steps
+
+    def model_dump(self) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for step in self._steps:
+            serialized = serialize_value(step)
+            if not isinstance(serialized, Mapping):
+                raise TypeError("update steps must serialize to mappings")
+            duplicate = set(result).intersection(serialized)
+            if duplicate:
+                names = ", ".join(sorted(duplicate))
+                raise ValueError(f"duplicate update operators: {names}")
+            result.update(serialized)
+        return result
+
+    def __getitem__(self, key: str) -> Any:
+        return self.model_dump()[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.model_dump())
+
+    def __len__(self) -> int:
+        return len(self.model_dump())
 
 
 class SetUpdateOperator(UpdateOperator):
@@ -164,6 +201,7 @@ UnsetUpdate = UnsetUpdateOperator
 
 __all__ = [
     "UpdateOperator",
+    "UpdateSteps",
     "SetUpdateOperator",
     "PushUpdateOperator",
     "AddToSetUpdateOperator",
