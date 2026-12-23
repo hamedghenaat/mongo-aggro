@@ -7,9 +7,9 @@ from mongo_aggro import (
 
 
 def test_projection_operators_serialize_for_find() -> None:
-    assert ElemMatchProjectionOperator({"score": {"$gte": 80}}).model_dump() == {
-        "$elemMatch": {"score": {"$gte": 80}}
-    }
+    assert ElemMatchProjectionOperator(
+        {"score": {"$gte": 80}}
+    ).model_dump() == {"$elemMatch": {"score": {"$gte": 80}}}
     assert MetaProjectionOperator("textScore").model_dump() == {
         "$meta": "textScore"
     }

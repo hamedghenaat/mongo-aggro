@@ -14,10 +14,18 @@ from mongo_aggro import (
     ("operator", "value", "expected"),
     [
         (ToUUIDExpr, "$identifier", {"$toUUID": "$identifier"}),
-        (ToHashedIndexKeyExpr, "$identifier", {"$toHashedIndexKey": "$identifier"}),
+        (
+            ToHashedIndexKeyExpr,
+            "$identifier",
+            {"$toHashedIndexKey": "$identifier"},
+        ),
         (MetaExpr, "textScore", {"$meta": "textScore"}),
         (TsIncrementExpr, "$timestamp", {"$tsIncrement": "$timestamp"}),
-        (ZipExpr, {"inputs": ["$a", "$b"]}, {"$zip": {"inputs": ["$a", "$b"]}}),
+        (
+            ZipExpr,
+            {"inputs": ["$a", "$b"]},
+            {"$zip": {"inputs": ["$a", "$b"]}},
+        ),
     ],
 )
 def test_extended_expressions_serialize(operator, value, expected) -> None:

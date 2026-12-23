@@ -12,9 +12,17 @@ from mongo_aggro import (
 @pytest.mark.parametrize(
     ("operator", "value", "expected"),
     [
-        (SetUpdateOperator, {"status": "active"}, {"$set": {"status": "active"}}),
+        (
+            SetUpdateOperator,
+            {"status": "active"},
+            {"$set": {"status": "active"}},
+        ),
         (IncUpdateOperator, {"attempts": 1}, {"$inc": {"attempts": 1}}),
-        (AddToSetUpdateOperator, {"tags": "mongodb"}, {"$addToSet": {"tags": "mongodb"}}),
+        (
+            AddToSetUpdateOperator,
+            {"tags": "mongodb"},
+            {"$addToSet": {"tags": "mongodb"}},
+        ),
         (UnsetUpdateOperator, {"legacy": ""}, {"$unset": {"legacy": ""}}),
     ],
 )
