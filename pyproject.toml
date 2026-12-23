@@ -108,12 +108,6 @@ exclude_lines = [
 ]
 
 [tool.poetry]
-name = "mongo-aggro"
-version = "0.2.2"
-description = "MongoDB Aggregation Pipeline Builder with Pydantic"
-authors = ["Hamed Ghenaat"]
-readme = "README.md"
-license = "MIT"
 packages = [{ include = "mongo_aggro" }]
 
 [tool.poetry.dependencies]
