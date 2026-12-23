@@ -7,7 +7,7 @@ ShardedDataDistribution.
 
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ListClusterCatalog(BaseModel):
@@ -36,8 +36,17 @@ class QuerySettings(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
+    show_debug_query_shape: bool | None = Field(
+        default=None,
+        serialization_alias="showDebugQueryShape",
+        description="Include the debug query shape in the output",
+    )
+
     def model_dump(self, **kwargs: Any) -> dict[str, Any]:
-        return {"$querySettings": {}}
+        result: dict[str, Any] = {}
+        if self.show_debug_query_shape is not None:
+            result["showDebugQueryShape"] = self.show_debug_query_shape
+        return {"$querySettings": result}
 
 
 class QueryStats(BaseModel):
@@ -45,8 +54,17 @@ class QueryStats(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
+    transform_identifiers: bool | None = Field(
+        default=None,
+        serialization_alias="transformIdentifiers",
+        description="Transform query shape identifiers in the output",
+    )
+
     def model_dump(self, **kwargs: Any) -> dict[str, Any]:
-        return {"$queryStats": {}}
+        result: dict[str, Any] = {}
+        if self.transform_identifiers is not None:
+            result["transformIdentifiers"] = self.transform_identifiers
+        return {"$queryStats": result}
 
 
 class ShardedDataDistribution(BaseModel):
