@@ -40,7 +40,7 @@ def serialize_value(v: Any) -> Any:
     # Import here to avoid circular imports
     from mongo_aggro.expressions import Field, Variable
 
-    if isinstance(v, (Field, Variable)):
+    if isinstance(v, Field | Variable):
         return str(v)
     elif isinstance(v, BaseModel):
         return v.model_dump()
