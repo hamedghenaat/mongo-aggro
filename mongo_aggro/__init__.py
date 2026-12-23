@@ -55,6 +55,7 @@ from .base import (
     BaseStage,
     Pipeline,
     SortSpec,
+    UpdatePipeline,
     serialize_value,
 )
 from .expressions import (  # Arithmetic expressions; Set expressions; Comparison expressions; Array expressions; Conditional expressions; Type conversion expressions; Date expressions; Encrypted string expressions; Object expressions; Additional array expressions; Variable expressions; Miscellaneous expressions; Logical expressions; Window expressions; Regex expressions; String expressions
@@ -171,6 +172,7 @@ from .expressions import (  # Arithmetic expressions; Set expressions; Compariso
     ReverseArrayExpr,
     RoundExpr,
     RTrimExpr,
+    S,
     SecondExpr,
     SetDifferenceExpr,
     SetEqualsExpr,
@@ -191,6 +193,7 @@ from .expressions import (  # Arithmetic expressions; Set expressions; Compariso
     SubtractExpr,
     SwitchBranch,
     SwitchExpr,
+    SystemVariable,
     TanExpr,
     TanhExpr,
     ToBoolExpr,
@@ -208,6 +211,8 @@ from .expressions import (  # Arithmetic expressions; Set expressions; Compariso
     TrimExpr,
     TruncExpr,
     TypeExpr,
+    V,
+    Variable,
     WeekExpr,
     YearExpr,
 )
@@ -246,6 +251,9 @@ from .operators import (
     Where,
 )
 from .stages import (
+    MONGODB_7_STAGES,
+    MONGODB_8_STAGES,
+    SUPPORTED_MONGODB_VERSIONS,
     AddFields,
     Bucket,
     BucketAuto,
@@ -275,6 +283,7 @@ from .stages import (
     PlanCacheStats,
     Project,
     QuerySettings,
+    QueryStats,
     RankFusion,
     Redact,
     ReplaceRoot,
@@ -284,6 +293,7 @@ from .stages import (
     SearchMeta,
     Set,
     SetWindowFields,
+    ShardedDataDistribution,
     Skip,
     Sort,
     SortByCount,
@@ -291,11 +301,13 @@ from .stages import (
     Unset,
     Unwind,
     VectorSearch,
+    supports_stage,
 )
 
 __all__ = [
     # Base classes and types
     "Pipeline",
+    "UpdatePipeline",
     "BaseStage",
     "SortSpec",
     "AggregationInput",
@@ -303,10 +315,18 @@ __all__ = [
     # Sort direction constants
     "ASCENDING",
     "DESCENDING",
+    "MONGODB_7_STAGES",
+    "MONGODB_8_STAGES",
+    "SUPPORTED_MONGODB_VERSIONS",
+    "supports_stage",
     # Expression operators (new)
     "F",
     "Field",
     "ExpressionBase",
+    "Variable",
+    "SystemVariable",
+    "V",
+    "S",
     "EqExpr",
     "NeExpr",
     "GtExpr",
@@ -584,5 +604,7 @@ __all__ = [
     "VectorSearch",
     # Advanced stages
     "QuerySettings",
+    "QueryStats",
+    "ShardedDataDistribution",
     "RankFusion",
 ]

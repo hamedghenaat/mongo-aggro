@@ -1,4 +1,4 @@
-"""Variable expression operators for MongoDB aggregation."""
+"""Variable references and variable expression operators."""
 
 from typing import Any
 
@@ -6,6 +6,51 @@ from pydantic import model_serializer
 
 from mongo_aggro.base import serialize_value
 from mongo_aggro.expressions.base import ExpressionBase
+
+
+class Variable:
+    """Reference an aggregation variable such as ``$$item``."""
+
+    __slots__ = ("_name",)
+
+    def __init__(self, name: str) -> None:
+        normalized = name[2:] if name.startswith("$$") else name
+        if normalized.startswith("$") or not normalized:
+            raise ValueError("variables must use a name or start with '$$'")
+        self._name = normalized
+
+    @property
+    def name(self) -> str:
+        """Return the variable name without dollar prefixes."""
+        return self._name
+
+    def __str__(self) -> str:
+        return f"$${self._name}"
+
+    def __repr__(self) -> str:
+        return f"Variable({self._name!r})"
+
+    def __hash__(self) -> int:
+        return hash(self._name)
+
+
+class SystemVariable:
+    """MongoDB system variables available to aggregation expressions."""
+
+    NOW = Variable("NOW")
+    CLUSTER_TIME = Variable("CLUSTER_TIME")
+    ROOT = Variable("ROOT")
+    CURRENT = Variable("CURRENT")
+    REMOVE = Variable("REMOVE")
+    DESCEND = Variable("DESCEND")
+    PRUNE = Variable("PRUNE")
+    KEEP = Variable("KEEP")
+    SEARCH_META = Variable("SEARCH_META")
+    USER_ROLES = Variable("USER_ROLES")
+
+
+V = Variable
+S = SystemVariable
 
 
 class LetExpr(ExpressionBase):
@@ -67,6 +112,10 @@ class RandExpr(ExpressionBase):
 
 
 __all__ = [
+    "Variable",
+    "SystemVariable",
+    "V",
+    "S",
     "LetExpr",
     "LiteralExpr",
     "RandExpr",

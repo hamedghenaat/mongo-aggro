@@ -6,6 +6,12 @@ pipelines. All stages are re-exported here for convenient access.
 
 from mongo_aggro.stages.array import Unwind
 from mongo_aggro.stages.change import ChangeStream, ChangeStreamSplitLargeEvent
+from mongo_aggro.stages.compatibility import (
+    MONGODB_7_STAGES,
+    MONGODB_8_STAGES,
+    SUPPORTED_MONGODB_VERSIONS,
+    supports_stage,
+)
 from mongo_aggro.stages.core import (
     Count,
     Group,
@@ -18,7 +24,12 @@ from mongo_aggro.stages.core import (
 from mongo_aggro.stages.geo import GeoNear
 from mongo_aggro.stages.group import Bucket, BucketAuto, Facet, SortByCount
 from mongo_aggro.stages.join import GraphLookup, Lookup, UnionWith
-from mongo_aggro.stages.misc import ListClusterCatalog, QuerySettings
+from mongo_aggro.stages.misc import (
+    ListClusterCatalog,
+    QuerySettings,
+    QueryStats,
+    ShardedDataDistribution,
+)
 from mongo_aggro.stages.output import Documents, Merge, Out, Sample
 from mongo_aggro.stages.search import (
     ListSearchIndexes,
@@ -107,4 +118,10 @@ __all__ = [
     # misc
     "ListClusterCatalog",
     "QuerySettings",
+    "QueryStats",
+    "ShardedDataDistribution",
+    "MONGODB_7_STAGES",
+    "MONGODB_8_STAGES",
+    "SUPPORTED_MONGODB_VERSIONS",
+    "supports_stage",
 ]

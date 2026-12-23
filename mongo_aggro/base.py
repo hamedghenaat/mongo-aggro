@@ -38,9 +38,9 @@ def serialize_value(v: Any) -> Any:
         MongoDB-compatible serialized value
     """
     # Import here to avoid circular imports
-    from mongo_aggro.expressions import Field
+    from mongo_aggro.expressions import Field, Variable
 
-    if isinstance(v, Field):
+    if isinstance(v, (Field, Variable)):
         return str(v)
     elif isinstance(v, BaseModel):
         return v.model_dump()
@@ -220,6 +220,49 @@ class Pipeline:
         for example in Lookup's pipeline field.
         """
         return core_schema.is_instance_schema(cls)
+
+
+class UpdatePipeline(Pipeline):
+    """Pipeline accepted by MongoDB update commands."""
+
+    allowed_stages = frozenset(
+        {
+            "$addFields",
+            "$set",
+            "$project",
+            "$unset",
+            "$replaceRoot",
+            "$replaceWith",
+        }
+    )
+
+    @classmethod
+    def _validate_stage(cls, stage: BaseStage) -> None:
+        serialized = stage.model_dump()
+        if len(serialized) != 1:
+            raise ValueError("each pipeline item must contain one stage")
+        name = next(iter(serialized))
+        if name not in cls.allowed_stages:
+            raise ValueError(f"{name} is not allowed in an update pipeline")
+
+    def __init__(self, stages: list[BaseStage] | None = None) -> None:
+        super().__init__()
+        if stages:
+            self.extend(stages)
+
+    def add_stage(self, stage: BaseStage) -> Self:
+        self._validate_stage(stage)
+        return super().add_stage(stage)
+
+    def extend(self, stages: list[BaseStage]) -> Self:
+        for stage in stages:
+            self._validate_stage(stage)
+        return super().extend(stages)
+
+    def extend_raw(self, raw_stages: list[dict[str, Any]]) -> Self:
+        for stage in raw_stages:
+            self._validate_stage(_RawStage(stage))
+        return super().extend_raw(raw_stages)
 
 
 class _RawStage:

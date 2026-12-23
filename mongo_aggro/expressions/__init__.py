@@ -202,7 +202,15 @@ from mongo_aggro.expressions.type import (
 )
 
 # Variable operators
-from mongo_aggro.expressions.variable import LetExpr, LiteralExpr, RandExpr
+from mongo_aggro.expressions.variable import (
+    LetExpr,
+    LiteralExpr,
+    RandExpr,
+    S,
+    SystemVariable,
+    V,
+    Variable,
+)
 
 # Window operators
 from mongo_aggro.expressions.window import (
@@ -228,6 +236,10 @@ __all__ = [
     "Field",
     "F",
     "ExpressionBase",
+    "Variable",
+    "SystemVariable",
+    "V",
+    "S",
     # Comparison
     "EqExpr",
     "NeExpr",
