@@ -1,7 +1,7 @@
 site_name: Mongo Aggro
 site_description: MongoDB Aggregation Pipeline Builder with Pydantic
 site_author: Hamed Ghenaat
-site_url: https://hamedghenaat.github.io/mongo-aggro/
+site_url: https://docs.hamedghenaat.com/mongo-aggro/
 
 repo_name: hamedghenaat/mongo-aggro
 repo_url: https://github.com/hamedghenaat/mongo-aggro

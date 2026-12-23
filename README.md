@@ -213,9 +213,9 @@ Group(
 
 ## Documentation
 
-- [User Guide](https://hamedghenaat.github.io/mongo-aggro/guide/)
-- [API Reference](https://hamedghenaat.github.io/mongo-aggro/api/)
-- [Examples](https://hamedghenaat.github.io/mongo-aggro/examples/)
+- [User Guide](https://docs.hamedghenaat.com/mongo-aggro/guide/)
+- [API Reference](https://docs.hamedghenaat.com/mongo-aggro/api/)
+- [Examples](https://docs.hamedghenaat.com/mongo-aggro/examples/)
 
 ## License
 

@@ -52,7 +52,7 @@ build = [
 [project.urls]
 Homepage = "https://github.com/hamedghenaat/mongo-aggro"
 Repository = "https://github.com/hamedghenaat/mongo-aggro"
-Documentation = "https://hamedghenaat.github.io/mongo-aggro/"
+Documentation = "https://docs.hamedghenaat.com/mongo-aggro/"
 
 [tool.black]
 line-length = 79
