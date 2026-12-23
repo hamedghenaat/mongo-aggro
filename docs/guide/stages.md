@@ -642,3 +642,22 @@ RankFusion(
     combination={"weights": {"text_search": 0.6, "vector_search": 0.4}}
 )
 ```
+
+## MongoDB 7 and 8 metadata stages
+
+Administrative and diagnostic stages are available as typed classes.
+
+```python
+from mongo_aggro import QuerySettings, QueryStats, ShardedDataDistribution
+
+QuerySettings().model_dump()
+# {"$querySettings": {}}
+QueryStats().model_dump()
+# {"$queryStats": {}}
+ShardedDataDistribution().model_dump()
+# {"$shardedDataDistribution": {}}
+```
+
+`QueryStats` is available in the MongoDB 7 and 8 compatibility sets.
+`ShardedDataDistribution` and `QuerySettings` are included in the MongoDB 8
+set exposed by `mongo_aggro.stages.compatibility`.

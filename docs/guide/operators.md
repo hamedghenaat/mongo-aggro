@@ -3,6 +3,54 @@
 Mongo Aggro provides query operator classes for building complex filter
 conditions in `Match` stages and other contexts.
 
+## Variables
+
+`F()` references a document field. `V()` references an aggregation variable and
+`S` exposes MongoDB system variables.
+
+```python
+from mongo_aggro import F, S, V
+
+F("customer.name")       # "$customer.name"
+V("item")                # "$$item"
+S.ROOT                   # "$$ROOT"
+S.NOW                    # "$$NOW"
+```
+
+The variable helpers can be nested in any expression or stage value.
+
+## Find projection operators
+
+Use the projection operator classes when building a `find()` projection.
+
+```python
+from mongo_aggro import MetaProjection, SliceProjection
+
+projection = {
+    "score": MetaProjection("textScore").model_dump(),
+    "events": SliceProjection([-10, 10]).model_dump(),
+}
+```
+
+Available classes are `ElemMatchProjection`, `MetaProjection`, and
+`SliceProjection`.
+
+## Update modifiers
+
+Update modifiers are explicit classes in `mongo_aggro.operators.update`.
+
+```python
+from mongo_aggro import IncUpdate, SetUpdate
+
+update = {
+    **SetUpdate({"status": "active"}).model_dump(),
+    **IncUpdate({"attempts": 1}).model_dump(),
+}
+```
+
+The `*UpdateOperator` names are also exported for callers that prefer the
+long-form names.
+
 ## Expression Operators with Python Syntax
 
 The most ergonomic way to build expressions is using Python's native

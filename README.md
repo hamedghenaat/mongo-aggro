@@ -11,10 +11,13 @@ A Python package for building MongoDB aggregation pipelines with Pydantic.
 - **Type-safe** - Pydantic models with full type hints
 - **Zero-conversion** - Pass `Pipeline` directly to `collection.aggregate()`
 - **Python operators** - Use `F("age") > 18` instead of `{"$gt": ["$age", 18]}`
-- **149 expression operators** - Arithmetic, string, date, array, and more
-- **46 aggregation stages** - All major MongoDB stages supported
+- **180+ expression operators** - Arithmetic, string, date, array, metadata,
+  vector, and time-series expressions
+- **MongoDB 7 and 8 stages** - Aggregation stages with release compatibility
+  metadata
 - **31 query predicates** - Comparison, logical, geospatial, bitwise
 - **17 accumulators** - Sum, Avg, Min, Max, Push, TopN, etc.
+- **Update pipelines** - Validates MongoDB's six supported update stages
 
 ## Installation
 
@@ -46,6 +49,24 @@ pipeline = Pipeline([
 # Pass directly to MongoDB
 results = collection.aggregate(pipeline)
 ```
+
+## Variables and update pipelines
+
+Use `V` for a user variable and `S` for MongoDB system variables. `F` remains
+the field-path helper.
+
+```python
+from mongo_aggro import F, S, V, Set, UpdatePipeline
+
+pipeline = UpdatePipeline([
+    Set(fields={"lastSeen": S.NOW, "displayName": V("name")}),
+    Set(fields={"normalized": F("displayName")}),
+])
+collection.update_many({}, pipeline)
+```
+
+`UpdatePipeline` accepts only `$addFields`, `$set`, `$project`, `$unset`,
+`$replaceRoot`, and `$replaceWith`, matching MongoDB update command rules.
 
 ## Package Structure
 
@@ -97,6 +118,10 @@ Match(query=Expr(expression=(
 | **Change Stream** | ChangeStream, ChangeStreamSplitLargeEvent |
 | **Admin** | CollStats, IndexStats, CurrentOp, ListSessions |
 
+`QueryStats` and `ShardedDataDistribution` are included for MongoDB 7 and 8.
+Use `MONGODB_7_STAGES`, `MONGODB_8_STAGES`, and `supports_stage()` to inspect
+server-version availability.
+
 ## Expression Operators
 
 | Category | Examples |
@@ -111,6 +136,12 @@ Match(query=Expr(expression=(
 | **Conditional** | Cond, IfNull, Switch |
 | **Set** | SetUnion, SetIntersection, SetDifference |
 | **Window** | Rank, DenseRank, Shift, ExpMovingAvg |
+| **Metadata and conversion** | Meta, Function, ToUUID, ToHashedIndexKey, Zip |
+
+Projection operators for `find()` are available as `MetaProjection`,
+`ElemMatchProjection`, and `SliceProjection`. Update modifiers are grouped in
+`mongo_aggro.operators.update`, including `SetUpdate`, `IncUpdate`, `PushUpdate`,
+and `UnsetUpdate`.
 
 ## Query Predicates
 

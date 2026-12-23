@@ -116,3 +116,23 @@ pagination_stages = [
 
 pipeline = Pipeline(base_stages + pagination_stages)
 ```
+
+## Update pipelines
+
+MongoDB update commands accept a restricted aggregation pipeline. Use
+`UpdatePipeline` to validate that restriction before sending the command.
+
+```python
+from mongo_aggro import Set, Unset, UpdatePipeline
+
+pipeline = UpdatePipeline([
+    Set(fields={"modified": True}),
+    Unset(fields=["legacyField"]),
+])
+
+collection.update_many({"active": True}, pipeline)
+```
+
+The accepted stages are `$addFields`, `$set`, `$project`, `$unset`,
+`$replaceRoot`, and `$replaceWith`. Adding `$match`, `$group`, or another
+aggregation-only stage raises `ValueError`.
