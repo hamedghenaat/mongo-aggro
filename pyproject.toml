@@ -53,6 +53,9 @@ build = [
 Homepage = "https://github.com/hamedghenaat/mongo-aggro"
 Repository = "https://github.com/hamedghenaat/mongo-aggro"
 Documentation = "https://docs.hamedghenaat.com/mongo-aggro/"
+Issues = "https://github.com/hamedghenaat/mongo-aggro/issues"
+Changelog = "https://github.com/hamedghenaat/mongo-aggro/blob/main/CHANGELOG.md"
+Source = "https://github.com/hamedghenaat/mongo-aggro/tree/main"
 
 [tool.black]
 line-length = 79
