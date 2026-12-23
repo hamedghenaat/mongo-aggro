@@ -39,6 +39,7 @@ MONGODB_7_STAGES: Final[frozenset[str]] = frozenset(
         "$sample",
         "$search",
         "$searchMeta",
+        "$shardedDataDistribution",
         "$set",
         "$setWindowFields",
         "$skip",
@@ -52,7 +53,7 @@ MONGODB_7_STAGES: Final[frozenset[str]] = frozenset(
 )
 
 MONGODB_8_STAGES: Final[frozenset[str]] = MONGODB_7_STAGES | frozenset(
-    {"$querySettings", "$rankFusion", "$shardedDataDistribution"}
+    {"$querySettings", "$rankFusion"}
 )
 
 SUPPORTED_MONGODB_VERSIONS: Final[tuple[int, ...]] = (7, 8)

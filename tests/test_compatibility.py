@@ -13,7 +13,7 @@ def test_version_stage_sets_capture_release_additions() -> None:
     assert "$queryStats" in MONGODB_7_STAGES
     assert "$rankFusion" not in MONGODB_7_STAGES
     assert "$rankFusion" in MONGODB_8_STAGES
-    assert "$shardedDataDistribution" in MONGODB_8_STAGES
+    assert "$shardedDataDistribution" in MONGODB_7_STAGES
 
 
 def test_supports_stage_rejects_unknown_versions() -> None:

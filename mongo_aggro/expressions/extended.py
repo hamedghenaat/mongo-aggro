@@ -68,7 +68,7 @@ class HashExpr(ExtendedExpression):
 
 
 class HexHashExpr(ExtendedExpression):
-    _operator = "$hexString"
+    _operator = "$hexHash"
 
 
 class IndexOfBytesExpr(ExtendedExpression):

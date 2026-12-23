@@ -658,6 +658,6 @@ ShardedDataDistribution().model_dump()
 # {"$shardedDataDistribution": {}}
 ```
 
-`QueryStats` is available in the MongoDB 7 and 8 compatibility sets.
-`ShardedDataDistribution` and `QuerySettings` are included in the MongoDB 8
-set exposed by `mongo_aggro.stages.compatibility`.
+`QueryStats` and `ShardedDataDistribution` are available in the MongoDB 7 and
+8 compatibility sets. `QuerySettings` is a MongoDB 8 stage exposed by
+`mongo_aggro.stages.compatibility`.
