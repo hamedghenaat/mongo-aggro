@@ -33,10 +33,10 @@ git clone https://github.com/hamedghenaat/mongo-aggro.git
 cd mongo-aggro
 
 # Install with dev dependencies
-poetry install --with dev,test
+uv sync --extra dev --extra test
 
 # Install pre-commit hooks
-poetry run pre-commit install
+uv run pre-commit install
 ```
 
 ## Verify Installation

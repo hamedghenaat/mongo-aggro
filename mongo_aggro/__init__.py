@@ -25,6 +25,13 @@ Expression operators with Python syntax:
     >>> Match(query=Expr((F("status") == "active") & (F("age") > 18)))
 """
 
+from importlib.metadata import PackageNotFoundError, version
+
+try:
+    __version__ = version("mongo-aggro")
+except PackageNotFoundError:
+    __version__ = "0.3.0"
+
 from .accumulators import (
     Accumulate,
     Accumulator,

@@ -6,6 +6,8 @@ A Python package for building MongoDB aggregation pipelines with Pydantic.
 [![Python](https://img.shields.io/pypi/pyversions/mongo-aggro)](https://pypi.org/project/mongo-aggro/)
 [![License](https://img.shields.io/pypi/l/mongo-aggro)](https://github.com/hamedghenaat/mongo-aggro/blob/main/LICENSE)
 
+Current release: **0.3.0**
+
 ## Features
 
 - **Type-safe** - Pydantic models with full type hints
@@ -172,9 +174,9 @@ Group(
 
 ## Documentation
 
-- [User Guide](https://hamedghenaat.github.io/mongo-aggro/guide/)
-- [API Reference](https://hamedghenaat.github.io/mongo-aggro/api/)
-- [Examples](https://hamedghenaat.github.io/mongo-aggro/examples/)
+- [User Guide](https://hamedghenaat.github.io/mongo-aggro/guide/pipeline/)
+- [API Reference](https://hamedghenaat.github.io/mongo-aggro/api/pipeline/)
+- [Examples](https://hamedghenaat.github.io/mongo-aggro/examples/basic/)
 
 ## License
 
