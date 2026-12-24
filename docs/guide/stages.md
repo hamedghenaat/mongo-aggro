@@ -1,3 +1,7 @@
+---
+description: Construct typed MongoDB aggregation stages including Match, Group, Project, Lookup, Window, and output stages.
+---
+
 # Stages
 
 Mongo Aggro provides classes for the major MongoDB aggregation stages. Each

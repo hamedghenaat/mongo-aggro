@@ -1,3 +1,7 @@
+---
+description: Install Mongo Aggro with uv, Poetry, or pip and configure a typed MongoDB pipeline project.
+---
+
 # Installation
 
 ## Requirements

@@ -1,3 +1,7 @@
+---
+description: API reference for Mongo Aggro query, projection, and operator models.
+---
+
 # Operators API
 
 This page documents all query operator classes.

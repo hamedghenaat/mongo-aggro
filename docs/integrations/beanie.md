@@ -1,3 +1,7 @@
+---
+description: Use Mongo Aggro pipelines with Beanie document models and async MongoDB queries.
+---
+
 # Beanie Integration
 
 [Beanie](https://beanie-odm.dev/) is an async MongoDB ODM built on top of

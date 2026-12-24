@@ -1,3 +1,7 @@
+---
+description: Integrate typed Mongo Aggro pipelines with PyMongo, Beanie, and MongoEngine applications.
+---
+
 # ODM Integrations
 
 Mongo Aggro is designed to work seamlessly with popular MongoDB ODMs

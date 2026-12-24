@@ -1,3 +1,7 @@
+---
+description: Typed MongoDB aggregation and update pipelines for Python with Pydantic, expressions, accumulators, and direct PyMongo support.
+---
+
 # Typed MongoDB pipelines for Python
 
 <p align="center">
@@ -19,8 +23,24 @@ pipelines, update pipelines, query operators, expressions, and accumulators.
 It uses Pydantic v2 models so pipeline definitions remain readable in Python,
 serialise nested values automatically, and can be passed directly to PyMongo.
 
-Release **0.3.2** supports MongoDB 7 and 8 aggregation stages, extended
-expressions, find projection operators, and validated update pipelines.
+The current release is **0.3.2**. It supports MongoDB 7 and 8 aggregation
+stages, extended expressions, find projection operators, and validated update
+pipelines.
+
+## At a glance
+
+| If you need to... | Start here |
+| --- | --- |
+| Install the package and build a first pipeline | [Quick Start](getting-started/quickstart.md) |
+| Pass a typed pipeline straight to PyMongo | [Pipeline guide](guide/pipeline.md) |
+| Group documents with named accumulators | [Accumulator guide](guide/accumulators.md) |
+| Check MongoDB 7 and 8 support | [Compatibility guide](guide/compatibility.md) |
+| Browse class signatures | [API Reference](api/index.md) |
+
+Mongo Aggro targets Python 3.12 or newer and depends on Pydantic 2.10 or
+newer. `Pipeline` and `UpdatePipeline` serialize nested Mongo Aggro models at
+the driver boundary, so application code can keep `F("field")`, expressions,
+and accumulator instances in the original stage definitions.
 
 ## Features
 

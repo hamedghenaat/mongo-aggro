@@ -1,3 +1,7 @@
+---
+description: Learn Mongo Aggro's typed pipeline model, stages, expressions, accumulators, operators, and integrations.
+---
+
 # User Guide
 
 Start with the [pipeline guide](pipeline.md), then explore stages, expressions,

@@ -1,3 +1,7 @@
+---
+description: Browse practical Mongo Aggro examples for typed aggregation, updates, expressions, and PyMongo execution.
+---
+
 # Examples
 
 These examples progress from a small aggregation to a complete application

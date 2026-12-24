@@ -213,10 +213,14 @@ Group(
 
 ## Documentation
 
+- [Documentation home](https://docs.hamedghenaat.com/mongo-aggro/)
 - [User Guide](https://docs.hamedghenaat.com/mongo-aggro/guide/)
 - [API Reference](https://docs.hamedghenaat.com/mongo-aggro/api/)
 - [Examples](https://docs.hamedghenaat.com/mongo-aggro/examples/)
 - [LLM-friendly project summary](https://docs.hamedghenaat.com/mongo-aggro/llms.txt)
+
+Documentation is built in CI and published to GitHub Pages and the public
+server at `docs.hamedghenaat.com/mongo-aggro/`.
 
 ## License
 

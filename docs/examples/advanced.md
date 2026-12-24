@@ -1,3 +1,7 @@
+---
+description: Advanced Mongo Aggro examples for joins, facets, window functions, search, and update pipelines.
+---
+
 # Advanced Examples
 
 This page demonstrates advanced aggregation patterns using Mongo Aggro.

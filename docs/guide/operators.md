@@ -1,3 +1,7 @@
+---
+description: Build typed MongoDB query and projection operators for reusable Python filters and find commands.
+---
+
 # Operators
 
 Mongo Aggro provides query operator classes for building complex filter

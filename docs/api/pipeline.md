@@ -1,3 +1,7 @@
+---
+description: API reference for Pipeline, UpdatePipeline, and automatic nested serialization in Mongo Aggro.
+---
+
 # Pipeline API
 
 Use `len(pipeline)` to check the number of stages and

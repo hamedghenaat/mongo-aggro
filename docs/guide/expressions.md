@@ -1,3 +1,7 @@
+---
+description: Compose MongoDB expressions in Python with F, V, S, expression classes, and overloaded operators.
+---
+
 # Expressions
 
 Expression operators are used within aggregation stages like `$project`,

@@ -1,3 +1,7 @@
+---
+description: API reference for typed MongoDB aggregation and update stage models in Mongo Aggro.
+---
+
 # Stages API
 
 This page documents all aggregation stage classes.

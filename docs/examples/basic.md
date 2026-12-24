@@ -1,3 +1,7 @@
+---
+description: Basic Mongo Aggro examples for filtering, grouping, sorting, paging, arrays, and computed fields.
+---
+
 # Basic Examples
 
 This page shows basic examples of common aggregation patterns using Mongo Aggro.

@@ -1,3 +1,7 @@
+---
+description: Build a first typed MongoDB pipeline with Match, Group, accumulators, and direct PyMongo integration.
+---
+
 # Quick Start
 
 This guide will help you get started with Mongo Aggro in just a few minutes.

@@ -1,3 +1,7 @@
+---
+description: Use typed MongoDB accumulator classes inside Group with named keyword outputs and backward-compatible mappings.
+---
+
 # Accumulators
 
 Accumulators are used within the `$group` stage to compute values across

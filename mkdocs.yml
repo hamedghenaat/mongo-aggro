@@ -1,8 +1,8 @@
 site_name: Mongo Aggro
 site_description: >-
-  Build typed MongoDB aggregation and update pipelines in Python with Pydantic.
-  Mongo Aggro supports expressions, accumulators, query operators, and MongoDB
-  7 and 8 compatibility metadata.
+  Typed MongoDB aggregation and update pipelines for Python with Pydantic.
+  Build stages, expressions, accumulators, and query operators for MongoDB 7
+  and 8, then pass the resulting pipeline directly to PyMongo.
 site_author: Hamed Ghenaat
 site_url: https://docs.hamedghenaat.com/mongo-aggro/
 
@@ -112,6 +112,8 @@ nav:
       - Expressions: api/expressions.md
 
 extra:
+  release: "0.3.2"
+  social_image: assets/social-card.png
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/hamedghenaat

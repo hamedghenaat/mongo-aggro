@@ -1,3 +1,7 @@
+---
+description: Use Pipeline and UpdatePipeline to serialize nested values and pass typed MongoDB pipelines directly to PyMongo.
+---
+
 # Pipeline
 
 The `Pipeline` class is the core component of Mongo Aggro. It acts as a container for aggregation stages and can be passed directly to MongoDB's `aggregate()` method.

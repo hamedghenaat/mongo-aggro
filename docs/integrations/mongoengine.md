@@ -1,3 +1,7 @@
+---
+description: Use Mongo Aggro pipeline models with MongoEngine query and update workflows.
+---
+
 # MongoEngine Integration
 
 [MongoEngine](http://mongoengine.org/) is a Document-Object Mapper for

@@ -1,3 +1,7 @@
+---
+description: Check Mongo Aggro stage compatibility metadata for MongoDB 7 and 8 aggregation and update pipelines.
+---
+
 # MongoDB compatibility
 
 Mongo Aggro tracks the aggregation stage set documented for MongoDB 7 and 8.

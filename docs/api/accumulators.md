@@ -1,3 +1,7 @@
+---
+description: API reference for Mongo Aggro accumulator classes used by Group and window functions.
+---
+
 # Accumulators API
 
 This page documents all accumulator classes used with the `$group` stage.

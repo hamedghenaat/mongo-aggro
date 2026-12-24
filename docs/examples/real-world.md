@@ -1,3 +1,7 @@
+---
+description: Real-world typed MongoDB pipeline patterns built with Mongo Aggro and Pydantic models.
+---
+
 # Real-World Use Cases
 
 This page demonstrates real-world aggregation pipelines for common business

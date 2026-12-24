@@ -1,3 +1,7 @@
+---
+description: Pass Mongo Aggro Pipeline and UpdatePipeline objects directly to PyMongo collection methods.
+---
+
 # PyMongo Integration
 
 [PyMongo](https://pymongo.readthedocs.io/) is the official MongoDB driver
