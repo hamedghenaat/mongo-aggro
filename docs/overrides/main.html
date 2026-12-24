@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {{ super() }}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ page.title }} | Mongo Aggro">
+  <meta property="og:description" content="{{ config.site_description }}">
+  <meta property="og:url" content="{{ page.canonical_url }}">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ page.title }} | Mongo Aggro">
+  <meta name="twitter:description" content="{{ config.site_description }}">
+  <link rel="alternate" type="text/plain"
+        href="{{ config.site_url }}llms.txt"
+        title="LLM-friendly project summary">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "name": "{{ page.title }}",
+        "description": "{{ config.site_description }}",
+        "url": "{{ page.canonical_url }}",
+        "isPartOf": {
+          "@type": "WebSite",
+          "name": "{{ config.site_name }}",
+          "url": "{{ config.site_url }}"
+        }
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "Mongo Aggro",
+        "description": "Typed MongoDB aggregation and update pipelines for Python with Pydantic.",
+        "url": "{{ config.site_url }}",
+        "codeRepository": "https://github.com/hamedghenaat/mongo-aggro",
+        "programmingLanguage": "Python",
+        "runtimePlatform": "Python 3.12+",
+        "softwareVersion": "0.3.1",
+        "license": "https://opensource.org/licenses/MIT",
+        "author": {
+          "@type": "Person",
+          "name": "Hamed Ghenaat"
+        }
+      }
+    ]
+  }
+  </script>
+{% endblock %}

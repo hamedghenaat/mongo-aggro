@@ -1,0 +1,46 @@
+# Mongo Aggro
+
+> Typed MongoDB aggregation and update pipelines for Python with Pydantic.
+
+Mongo Aggro is an open-source Python library for constructing MongoDB
+aggregation pipelines, update pipelines, expressions, accumulators, query
+operators, and find projection operators. It targets Python 3.12+ and uses
+Pydantic v2 models with automatic nested serialization.
+
+## Canonical sources
+
+- Documentation: https://docs.hamedghenaat.com/mongo-aggro/
+- User guide: https://docs.hamedghenaat.com/mongo-aggro/guide/
+- Quick start: https://docs.hamedghenaat.com/mongo-aggro/getting-started/quickstart/
+- API reference: https://docs.hamedghenaat.com/mongo-aggro/api/
+- Examples: https://docs.hamedghenaat.com/mongo-aggro/examples/
+- Compatibility guide: https://docs.hamedghenaat.com/mongo-aggro/guide/compatibility/
+- Source repository: https://github.com/hamedghenaat/mongo-aggro
+- Package index: https://pypi.org/project/mongo-aggro/
+
+## Project facts
+
+- Current release: 0.3.1
+- License: MIT
+- Python: 3.12 or newer
+- Required dependency: Pydantic 2.10 or newer
+- MongoDB compatibility metadata: MongoDB 7 and MongoDB 8
+- Direct driver integration: `Pipeline` is iterable by PyMongo
+- Update pipelines: `$addFields`, `$set`, `$project`, `$unset`,
+  `$replaceRoot`, and `$replaceWith`
+
+## Key concepts
+
+- `Pipeline` builds aggregation pipelines and serializes nested values at the
+  pipeline boundary.
+- `UpdatePipeline` validates the restricted aggregation stages accepted by
+  MongoDB update commands.
+- `F`, `V`, and `S` represent field paths, user variables, and system variables.
+- Expressions such as `F("age") > 18` produce MongoDB expression documents.
+- `UpdateSteps` combines modifier-style update models without manual merging.
+
+## Recommended entry points
+
+Read the Quick Start for the smallest working pipeline, then read the Pipeline
+guide for direct PyMongo use, the Compatibility guide for MongoDB 7 and 8
+deployment checks, and the API Reference for model signatures.

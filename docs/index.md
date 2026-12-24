@@ -1,7 +1,8 @@
-# Mongo Aggro
+# Typed MongoDB pipelines for Python
 
 <p align="center">
-  <strong>MongoDB Aggregation Pipeline Builder with Pydantic</strong>
+  <strong>Build aggregation and update pipelines with Pydantic models, Python
+  expressions, and direct PyMongo integration.</strong>
 </p>
 
 <p align="center">
@@ -13,11 +14,13 @@
 
 ---
 
-**Mongo Aggro** is a Python library that provides a type-safe, Pydantic-based interface for building MongoDB aggregation pipelines. It offers strong type checking, IDE autocompletion, and a clean, Pythonic API.
+**Mongo Aggro** is a typed Python library for building MongoDB aggregation
+pipelines, update pipelines, query operators, expressions, and accumulators.
+It uses Pydantic v2 models so pipeline definitions remain readable in Python,
+serialise nested values automatically, and can be passed directly to PyMongo.
 
-The current release is **0.3.1**. It supports MongoDB 7 and 8 aggregation
-stages, extended expressions, find projection operators, and validated update
-pipelines.
+Release **0.3.1** supports MongoDB 7 and 8 aggregation stages, extended
+expressions, find projection operators, and validated update pipelines.
 
 ## Features
 
@@ -29,6 +32,45 @@ pipelines.
 - 🎯 **IDE Support** - Full autocompletion and type checking in your IDE
 - 🔁 **Update Pipelines** - Validates MongoDB's supported update stages
 - 🧩 **MongoDB 7 and 8** - Version-aware stage compatibility metadata
+
+## What Mongo Aggro is for
+
+Mongo Aggro is useful when a Python application needs to construct MongoDB
+queries as reusable, typed code instead of assembling unvalidated dictionaries.
+Use it to:
+
+- build aggregation pipelines with `$match`, `$group`, `$project`, `$lookup`,
+  window stages, search stages, and output stages;
+- express field paths and variables with `F`, `V`, and `S` helpers;
+- use Python operators such as `F("age") > 18` in aggregation expressions;
+- share stage definitions between tests, application code, and documentation;
+- validate the restricted stages accepted by MongoDB update pipelines.
+
+## Common questions
+
+### Can a Mongo Aggro pipeline be passed directly to PyMongo?
+
+Yes. `Pipeline` is iterable and serialises nested Mongo Aggro models when it is
+iterated. Pass it directly to `collection.aggregate(pipeline)` without calling
+`model_dump()` on every stage.
+
+### Does Mongo Aggro require manual `model_dump()` calls?
+
+No. Primitive values, mappings, sequences, expressions, operators, variables,
+and Pydantic models can be nested directly inside stages. Serialization happens
+at the pipeline boundary.
+
+### Which MongoDB versions does Mongo Aggro support?
+
+Mongo Aggro provides compatibility metadata for MongoDB 7 and MongoDB 8. Use
+`supports_stage()` with `MONGODB_7_STAGES` or `MONGODB_8_STAGES` to check a stage
+before deploying a pipeline to a specific server version.
+
+### Can Mongo Aggro build update pipelines?
+
+Yes. `UpdatePipeline` validates MongoDB's six supported aggregation stages for
+updates: `$addFields`, `$set`, `$project`, `$unset`, `$replaceRoot`, and
+`$replaceWith`. `UpdateSteps` represents modifier-style update documents.
 
 ## Quick Example
 

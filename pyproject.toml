@@ -8,7 +8,15 @@ requires-python = ">=3.12"
 authors = [
     { name = "Hamed Ghenaat" },
 ]
-keywords = ["mongodb", "aggregation", "pipeline", "pydantic", "database"]
+keywords = [
+    "mongodb",
+    "aggregation pipeline",
+    "update pipeline",
+    "pymongo",
+    "pydantic",
+    "typed query builder",
+    "database",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

@@ -1,6 +1,8 @@
 # Mongo Aggro
 
-A Python package for building MongoDB aggregation pipelines with Pydantic.
+Mongo Aggro is a typed Python library for building MongoDB aggregation and
+update pipelines with Pydantic v2. It provides readable stage models, Python
+expressions, accumulators, query operators, and direct PyMongo integration.
 
 [![PyPI](https://img.shields.io/pypi/v/mongo-aggro)](https://pypi.org/project/mongo-aggro/)
 [![Python](https://img.shields.io/pypi/pyversions/mongo-aggro)](https://pypi.org/project/mongo-aggro/)
@@ -216,6 +218,7 @@ Group(
 - [User Guide](https://docs.hamedghenaat.com/mongo-aggro/guide/)
 - [API Reference](https://docs.hamedghenaat.com/mongo-aggro/api/)
 - [Examples](https://docs.hamedghenaat.com/mongo-aggro/examples/)
+- [LLM-friendly project summary](https://docs.hamedghenaat.com/mongo-aggro/llms.txt)
 
 ## License
 
