@@ -71,13 +71,19 @@ jobs:
           path: site
 
       - name: Configure SSH
+        id: configure-ssh
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
-          test -n "$SSH_PRIVATE_KEY"
-          test -n "$SSH_KNOWN_HOSTS"
+          if [ -z "$SSH_PRIVATE_KEY" ] || [ -z "$SSH_KNOWN_HOSTS" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "SSH deployment secrets are not configured in this repository."
+            echo "The portfolio deployment workflow remains the server deployer."
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
           umask 077
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/docs-key"
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$RUNNER_TEMP/docs-hosts"
@@ -97,6 +103,7 @@ jobs:
           EOF
 
       - name: Deploy documentation to the server
+        if: steps.configure-ssh.outputs.configured == 'true'
         run: |
           set -euo pipefail
           ssh -F "$RUNNER_TEMP/docs-ssh" docs-server \
@@ -106,6 +113,7 @@ jobs:
             site/ docs-server:/root/projects/infra/sites/docs/mongo-aggro/
 
       - name: Smoke test server documentation
+        if: steps.configure-ssh.outputs.configured == 'true'
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --location --max-time 20 \
