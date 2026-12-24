@@ -10,7 +10,7 @@ scenarios.
 ```python
 from mongo_aggro import (
     Pipeline, Match, Unwind, Group, Sort, Limit, Project,
-    Sum, Avg, Max, Min, Count_, merge_accumulators, DESCENDING
+    F, Sum, Avg, Max, Min, Count_, DESCENDING
 )
 
 def get_sales_dashboard(start_date: str, end_date: str):
@@ -22,19 +22,17 @@ def get_sales_dashboard(start_date: str, end_date: str):
         }),
         Unwind(path="items"),
         Group(
-            id="$items.productId",
-            accumulators=merge_accumulators(
-                Sum(name="totalRevenue", field="items.subtotal"),
-                Sum(name="unitsSold", field="items.quantity"),
-                Avg(name="avgPrice", field="items.price"),
-                Count_(name="orderCount"),
-            )
+            id=F("items.productId"),
+            totalRevenue=Sum(F("items.subtotal")),
+            unitsSold=Sum(F("items.quantity")),
+            avgPrice=Avg(field="items.price"),
+            orderCount=Count_(),
         ),
         Sort(fields={"totalRevenue": DESCENDING}),
         Limit(count=20),
         Project(fields={
             "_id": 0,
-            "productId": "$_id",
+            "productId": F("_id"),
             "totalRevenue": {"$round": ["$totalRevenue", 2]},
             "unitsSold": 1,
             "avgPrice": {"$round": ["$avgPrice", 2]},
@@ -47,7 +45,7 @@ def get_sales_dashboard(start_date: str, end_date: str):
 
 ```python
 from mongo_aggro import (
-    Pipeline, Match, Group, Sort, Project, Sum, Avg, DESCENDING
+    F, Pipeline, Match, Group, Sort, Project, Sum, Avg, Min, Max, DESCENDING
 )
 
 def calculate_customer_ltv():
@@ -55,18 +53,16 @@ def calculate_customer_ltv():
     return Pipeline([
         Match(query={"status": "completed"}),
         Group(
-            id="$customerId",
-            accumulators={
-                "totalSpent": {"$sum": "$total"},
-                "orderCount": {"$sum": 1},
-                "avgOrderValue": {"$avg": "$total"},
-                "firstOrder": {"$min": "$orderDate"},
-                "lastOrder": {"$max": "$orderDate"},
-            }
+            id=F("customerId"),
+            totalSpent=Sum(F("total")),
+            orderCount=Sum(1),
+            avgOrderValue=Avg(field="total"),
+            firstOrder=Min(field="orderDate"),
+            lastOrder=Max(field="orderDate"),
         ),
         Project(fields={
             "_id": 0,
-            "customerId": "$_id",
+            "customerId": F("_id"),
             "totalSpent": {"$round": ["$totalSpent", 2]},
             "orderCount": 1,
             "avgOrderValue": {"$round": ["$avgOrderValue", 2]},
@@ -87,7 +83,8 @@ def calculate_customer_ltv():
 
 ```python
 from mongo_aggro import (
-    Pipeline, Match, Lookup, Group, Project, Unwind, Sort, DESCENDING
+    F, Pipeline, Match, Lookup, Group, Project, Unwind, Sort, Sum, Avg,
+    DESCENDING
 )
 
 def analyze_cart_abandonment():
@@ -106,19 +103,17 @@ def analyze_cart_abandonment():
         Unwind(path="user"),
         Group(
             id={
-                "reason": "$abandonmentReason",
-                "userType": "$user.type",
+                "reason": F("abandonmentReason"),
+                "userType": F("user.type"),
             },
-            accumulators={
-                "count": {"$sum": 1},
-                "avgCartValue": {"$avg": "$cartTotal"},
-                "totalLostRevenue": {"$sum": "$cartTotal"},
-            }
+            count=Sum(1),
+            avgCartValue=Avg(field="cartTotal"),
+            totalLostRevenue=Sum(F("cartTotal")),
         ),
         Project(fields={
             "_id": 0,
-            "reason": "$_id.reason",
-            "userType": "$_id.userType",
+            "reason": F("_id.reason"),
+            "userType": F("_id.userType"),
             "count": 1,
             "avgCartValue": {"$round": ["$avgCartValue", 2]},
             "totalLostRevenue": {"$round": ["$totalLostRevenue", 2]},
@@ -133,8 +128,8 @@ def analyze_cart_abandonment():
 
 ```python
 from mongo_aggro import (
-    Pipeline, Match, Group, Sort, Project, Facet, Count, Limit, ASCENDING,
-    DESCENDING
+    F, Pipeline, Match, Group, Sort, Project, Facet, Count, Limit, Sum,
+    AddToSet, ASCENDING, DESCENDING
 )
 
 def get_user_engagement(date: str):
@@ -144,29 +139,27 @@ def get_user_engagement(date: str):
         Facet(pipelines={
             "byActivity": Pipeline([
                 Group(
-                    id="$activityType",
-                    accumulators={
-                        "count": {"$sum": 1},
-                        "uniqueUsers": {"$addToSet": "$userId"},
-                    }
+                    id=F("activityType"),
+                    count=Sum(1),
+                    uniqueUsers=AddToSet(field="userId"),
                 ),
                 Project(fields={
-                    "activity": "$_id",
+                    "activity": F("_id"),
                     "count": 1,
                     "uniqueUsers": {"$size": "$uniqueUsers"},
                 }),
             ]),
             "byHour": Pipeline([
                 Group(
-                    id={"$hour": "$timestamp"},
-                    accumulators={"count": {"$sum": 1}}
+                    id={"$hour": F("timestamp")},
+                    count=Sum(1),
                 ),
                 Sort(fields={"_id": ASCENDING}),
             ]),
             "topUsers": Pipeline([
                 Group(
-                    id="$userId",
-                    accumulators={"activityCount": {"$sum": 1}}
+                    id=F("userId"),
+                    activityCount=Sum(1),
                 ),
                 Sort(fields={"activityCount": DESCENDING}),
                 Limit(count=10),
@@ -179,7 +172,8 @@ def get_user_engagement(date: str):
 
 ```python
 from mongo_aggro import (
-    Pipeline, Match, AddFields, Group, Sort, Lookup, Unwind, ASCENDING
+    F, Pipeline, Match, AddFields, Group, Sort, Lookup, Unwind, AddToSet,
+    ASCENDING
 )
 
 def cohort_retention(cohort_month: str):
@@ -198,20 +192,18 @@ def cohort_retention(cohort_month: str):
         AddFields(fields={
             "monthsSinceSignup": {
                 "$dateDiff": {
-                    "startDate": "$signupDate",
-                    "endDate": "$activities.date",
+                    "startDate": F("signupDate"),
+                    "endDate": F("activities.date"),
                     "unit": "month"
                 }
             }
         }),
         Group(
-            id="$monthsSinceSignup",
-            accumulators={
-                "activeUsers": {"$addToSet": "$_id"},
-            }
+            id=F("monthsSinceSignup"),
+            activeUsers=AddToSet(field="_id"),
         ),
         Project(fields={
-            "month": "$_id",
+            "month": F("_id"),
             "activeCount": {"$size": "$activeUsers"},
         }),
         Sort(fields={"month": ASCENDING}),
@@ -223,7 +215,7 @@ def cohort_retention(cohort_month: str):
 ### Monthly Revenue Report
 
 ```python
-from mongo_aggro import Pipeline, Match, Group, Sort, Project, ASCENDING
+from mongo_aggro import F, Pipeline, Match, Group, Sort, Project, Sum, Avg, ASCENDING
 
 def monthly_revenue_report(year: int):
     """Generate monthly revenue report."""
@@ -237,20 +229,18 @@ def monthly_revenue_report(year: int):
         }),
         Group(
             id={
-                "year": {"$year": "$orderDate"},
-                "month": {"$month": "$orderDate"},
+                "year": {"$year": F("orderDate")},
+                "month": {"$month": F("orderDate")},
             },
-            accumulators={
-                "revenue": {"$sum": "$total"},
-                "orders": {"$sum": 1},
-                "avgOrderValue": {"$avg": "$total"},
-            }
+            revenue=Sum(F("total")),
+            orders=Sum(1),
+            avgOrderValue=Avg(field="total"),
         ),
         Sort(fields={"_id.year": ASCENDING, "_id.month": ASCENDING}),
         Project(fields={
             "_id": 0,
-            "year": "$_id.year",
-            "month": "$_id.month",
+            "year": F("_id.year"),
+            "month": F("_id.month"),
             "revenue": {"$round": ["$revenue", 2]},
             "orders": 1,
             "avgOrderValue": {"$round": ["$avgOrderValue", 2]},
@@ -261,7 +251,7 @@ def monthly_revenue_report(year: int):
 ### Expense Categorization
 
 ```python
-from mongo_aggro import Pipeline, Match, Group, Sort, Bucket
+from mongo_aggro import F, Pipeline, Match, Group, Sort, Bucket
 
 def expense_report(department: str, year: int):
     """Categorize expenses by amount ranges."""
@@ -272,7 +262,7 @@ def expense_report(department: str, year: int):
             "status": "approved",
         }),
         Bucket(
-            group_by="$amount",
+            group_by=F("amount"),
             boundaries=[0, 100, 500, 1000, 5000, 10000],
             default="Large",
             output={
@@ -280,8 +270,8 @@ def expense_report(department: str, year: int):
                 "total": {"$sum": "$amount"},
                 "expenses": {
                     "$push": {
-                        "description": "$description",
-                        "amount": "$amount",
+                        "description": F("description"),
+                        "amount": F("amount"),
                     }
                 },
             }
@@ -295,7 +285,8 @@ def expense_report(department: str, year: int):
 
 ```python
 from mongo_aggro import (
-    Pipeline, Match, Lookup, Project, Sort, AddFields, Group, ASCENDING
+    F, Pipeline, Match, Lookup, Project, Sort, AddFields, Group, Sum,
+    ASCENDING
 )
 
 def get_low_stock_products(threshold: int = 10):
@@ -307,23 +298,20 @@ def get_low_stock_products(threshold: int = 10):
         }),
         Lookup(
             from_collection="orders",
-            let={"productId": "$_id"},
+            let={"productId": F("_id")},
             pipeline=Pipeline([
                 Match(query={
                     "$expr": {"$eq": ["$productId", "$$productId"]},
                     "status": "pending",
                 }),
-                Group(
-                    id=None,
-                    accumulators={"pendingQty": {"$sum": "$quantity"}}
-                ),
+                Group(id=None, pendingQty=Sum(F("quantity"))),
             ]),
             as_field="pendingOrders"
         ),
         Project(fields={
             "name": 1,
             "sku": 1,
-            "currentStock": "$quantity",
+            "currentStock": F("quantity"),
             "pendingOrders": {
                 "$ifNull": [
                     {"$arrayElemAt": ["$pendingOrders.pendingQty", 0]},
@@ -339,7 +327,7 @@ def get_low_stock_products(threshold: int = 10):
             "needsReorder": {
                 "$lte": [
                     {"$subtract": ["$currentStock", "$pendingOrders"]},
-                    "$reorderPoint"
+                    F("reorderPoint")
                 ]
             },
         }),
@@ -353,7 +341,7 @@ def get_low_stock_products(threshold: int = 10):
 ### Error Rate by Endpoint
 
 ```python
-from mongo_aggro import Pipeline, Match, Group, Sort, Project, DESCENDING
+from mongo_aggro import F, Pipeline, Match, Group, Sort, Project, Sum, Avg, DESCENDING
 
 def error_rate_by_endpoint(start_time: str, end_time: str):
     """Calculate error rates by API endpoint."""
@@ -362,20 +350,20 @@ def error_rate_by_endpoint(start_time: str, end_time: str):
             "timestamp": {"$gte": start_time, "$lte": end_time},
         }),
         Group(
-            id="$endpoint",
+            id=F("endpoint"),
+            totalRequests=Sum(1),
+            avgResponseTime=Avg(field="responseTime"),
             accumulators={
-                "totalRequests": {"$sum": 1},
                 "errors": {
                     "$sum": {
-                        "$cond": [{"$gte": ["$statusCode", 400]}, 1, 0]
+                        "$cond": [F("statusCode") >= 400, 1, 0]
                     }
-                },
-                "avgResponseTime": {"$avg": "$responseTime"},
-            }
+                }
+            },
         ),
         Project(fields={
             "_id": 0,
-            "endpoint": "$_id",
+            "endpoint": F("_id"),
             "totalRequests": 1,
             "errors": 1,
             "errorRate": {

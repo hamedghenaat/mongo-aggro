@@ -22,12 +22,12 @@ patterns with:
 All integrations follow a similar pattern:
 
 ```python
-from mongo_aggro import Pipeline, Match, Group, Sort
+from mongo_aggro import F, Pipeline, Match, Group, Sort, Sum
 
 # Build your pipeline with type-safe stages
 pipeline = Pipeline([
     Match(query={"status": "active"}),
-    Group(id="$category", total={"$sum": "$amount"}),
+    Group(id=F("category"), total=Sum(F("amount"))),
     Sort(fields={"total": -1})
 ])
 

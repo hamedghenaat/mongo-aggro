@@ -18,7 +18,7 @@ aggregate method:
 ```python
 from mongoengine import Document, StringField, FloatField, connect
 from mongo_aggro import (
-    Pipeline, Match, Group, Sort, Sum, ASCENDING, DESCENDING
+    F, Pipeline, Match, Group, Sort, Sum, ASCENDING, DESCENDING
 )
 
 # Connect to MongoDB
@@ -39,9 +39,9 @@ class Order(Document):
 pipeline = Pipeline([
     Match(query={"status": "completed"}),
     Group(
-        id="$category",
-        total_amount=Sum(name="total_amount", field="amount").to_expr(),
-        order_count={"$sum": 1}
+        id=F("category"),
+        total_amount=Sum(F("amount")),
+        order_count=Sum(1),
     ),
     Sort(fields={"total_amount": DESCENDING})
 ])
@@ -74,7 +74,7 @@ MongoEngine provides direct access to the aggregation framework through
 the `aggregate()` method on QuerySets:
 
 ```python
-from mongo_aggro import Pipeline, Match, Group, Unwind, Lookup, DESCENDING
+from mongo_aggro import F, Pipeline, Match, Group, Unwind, Lookup, Sum, DESCENDING
 
 # Complex aggregation with joins
 pipeline = Pipeline([
@@ -87,9 +87,9 @@ pipeline = Pipeline([
     ),
     Unwind(path="customer"),
     Group(
-        id="$customer.region",
-        total={"$sum": "$amount"},
-        count={"$sum": 1}
+        id=F("customer.region"),
+        total=Sum(F("amount")),
+        count=Sum(1),
     )
 ])
 
@@ -106,7 +106,7 @@ You can use MongoEngine's query syntax to filter before aggregation:
 ```python
 from datetime import datetime
 from mongoengine import DateTimeField
-from mongo_aggro import DESCENDING
+from mongo_aggro import F, Sum, Push, DESCENDING
 
 class Sale(Document):
     product_id = StringField()
@@ -131,18 +131,18 @@ def get_monthly_sales(year: int, month: int, region: str = None):
     # Build aggregation
     pipeline = Pipeline([
         Group(
-            id={"product": "$product_id", "day": {"$dayOfMonth": "$date"}},
-            daily_total={"$sum": "$amount"},
-            count={"$sum": 1}
+            id={"product": F("product_id"), "day": {"$dayOfMonth": F("date")}},
+            daily_total=Sum(F("amount")),
+            count=Sum(1),
         ),
         Group(
-            id="$_id.product",
-            daily_sales={"$push": {
-                "day": "$_id.day",
-                "total": "$daily_total",
-                "count": "$count"
-            }},
-            monthly_total={"$sum": "$daily_total"}
+            id=F("_id.product"),
+            daily_sales=Push(expression={
+                "day": F("_id.day"),
+                "total": F("daily_total"),
+                "count": F("count"),
+            }),
+            monthly_total=Sum(F("daily_total")),
         ),
         Sort(fields={"monthly_total": DESCENDING})
     ])
@@ -157,7 +157,7 @@ MongoEngine supports embedded documents, and Mongo Aggro can work with them:
 
 ```python
 from mongoengine import EmbeddedDocument, EmbeddedDocumentField, ListField
-from mongo_aggro import DESCENDING
+from mongo_aggro import F, Sum, DESCENDING
 
 class Address(EmbeddedDocument):
     city = StringField()
@@ -174,8 +174,8 @@ class Customer(Document):
 pipeline = Pipeline([
     Unwind(path="addresses"),
     Group(
-        id="$addresses.city",
-        customer_count={"$sum": 1}
+        id=F("addresses.city"),
+        customer_count=Sum(1),
     ),
     Sort(fields={"customer_count": DESCENDING})
 ])
@@ -191,7 +191,7 @@ For paginated aggregation results:
 ```python
 from typing import TypeVar, Generic
 from pydantic import BaseModel
-from mongo_aggro import DESCENDING
+from mongo_aggro import F, Sum, DESCENDING
 
 T = TypeVar('T')
 
@@ -241,8 +241,8 @@ def paginate_aggregation(
 pipeline = Pipeline([
     Match(query={"status": "completed"}),
     Group(
-        id="$category",
-        total={"$sum": "$amount"}
+        id=F("category"),
+        total=Sum(F("amount")),
     )
 ])
 
@@ -306,7 +306,7 @@ MONGODB_DATABASES = {
 
 # views.py
 from django.http import JsonResponse
-from mongo_aggro import Pipeline, Match, Group, Sort, DESCENDING
+from mongo_aggro import F, Pipeline, Match, Group, Sort, Sum, DESCENDING
 
 from .models import Order
 
@@ -315,9 +315,9 @@ def category_report(request):
     pipeline = Pipeline([
         Match(query={"status": "completed"}),
         Group(
-            id="$category",
-            total={"$sum": "$amount"},
-            count={"$sum": 1}
+            id=F("category"),
+            total=Sum(F("amount")),
+            count=Sum(1),
         ),
         Sort(fields={"total": DESCENDING})
     ])

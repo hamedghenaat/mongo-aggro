@@ -27,12 +27,12 @@ Match(query={"age": {"$gte": 18}, "status": {"$in": ["active", "pending"]}})
 Reshapes documents by including, excluding, or computing fields.
 
 ```python
-from mongo_aggro import Project
+from mongo_aggro import F, Project
 
 Project(fields={
     "_id": 0,
     "name": 1,
-    "fullName": {"$concat": ["$firstName", " ", "$lastName"]},
+    "fullName": {"$concat": [F("firstName"), " ", F("lastName")]},
 })
 # {"$project": {"_id": 0, "name": 1, "fullName": {"$concat": ["$firstName", " ", "$lastName"]}}}
 ```
@@ -42,13 +42,13 @@ Project(fields={
 Adds new fields to documents.
 
 ```python
-from mongo_aggro import AddFields, Set
+from mongo_aggro import AddFields, F, Set
 
-AddFields(fields={"totalPrice": {"$multiply": ["$price", "$quantity"]}})
+AddFields(fields={"totalPrice": {"$multiply": [F("price"), F("quantity")]}})
 # {"$addFields": {"totalPrice": {"$multiply": ["$price", "$quantity"]}}}
 
 # Set is an alias for AddFields
-Set(fields={"computed": {"$sum": "$values"}})
+Set(fields={"computed": {"$sum": F("values")}})
 # {"$set": {"computed": {"$sum": "$values"}}}
 ```
 
@@ -72,12 +72,12 @@ Unset(fields="tempField")
 Replaces the document with a specified embedded document.
 
 ```python
-from mongo_aggro import ReplaceRoot, ReplaceWith
+from mongo_aggro import F, ReplaceRoot, ReplaceWith
 
-ReplaceRoot(new_root="$embedded")
+ReplaceRoot(new_root=F("embedded"))
 # {"$replaceRoot": {"newRoot": "$embedded"}}
 
-ReplaceWith(expression={"$mergeObjects": ["$defaults", "$doc"]})
+ReplaceWith(expression={"$mergeObjects": [F("defaults"), F("doc")]})
 # {"$replaceWith": {"$mergeObjects": ["$defaults", "$doc"]}}
 ```
 
@@ -91,7 +91,7 @@ Groups documents by an expression and applies accumulators.
 from mongo_aggro import F, Group, Sum, Avg, merge_accumulators
 
 # Raw accumulator mapping remains supported
-Group(id="$category", accumulators={"count": {"$sum": 1}})
+Group(id=F("category"), count=Sum(1))
 
 # Typed accumulators can be named directly with keyword arguments
 Group(
@@ -105,7 +105,7 @@ Group(
 
 # The older typed mapping form remains valid
 Group(
-    id="$category",
+    id=F("category"),
     accumulators=merge_accumulators(
         Sum(name="total", field="amount"),
         Avg(name="average", field="amount"),
@@ -114,8 +114,8 @@ Group(
 
 # Compound _id
 Group(
-    id={"year": "$year", "month": "$month"},
-    accumulators={"count": {"$sum": 1}}
+    id={"year": F("year"), "month": F("month")},
+    count=Sum(1),
 )
 ```
 
@@ -124,9 +124,9 @@ Group(
 Groups by a field and counts occurrences, then sorts by count descending.
 
 ```python
-from mongo_aggro import SortByCount
+from mongo_aggro import F, SortByCount
 
-SortByCount(field="category")
+SortByCount(field=F("category"))
 # {"$sortByCount": "$category"}
 ```
 
@@ -135,10 +135,10 @@ SortByCount(field="category")
 Categorizes documents into buckets based on boundaries.
 
 ```python
-from mongo_aggro import Bucket
+from mongo_aggro import Bucket, F
 
 Bucket(
-    group_by="$price",
+    group_by=F("price"),
     boundaries=[0, 100, 500, 1000],
     default="Other",
     output={"count": {"$sum": 1}}
@@ -150,10 +150,10 @@ Bucket(
 Automatically determines bucket boundaries.
 
 ```python
-from mongo_aggro import BucketAuto
+from mongo_aggro import BucketAuto, F
 
 BucketAuto(
-    group_by="$price",
+    group_by=F("price"),
     buckets=5,
     granularity="R5"  # Optional: R5, R10, R20, R40, R80, 1-2-5, E6, E12, E24, E48, E96, E192, POWERSOF2
 )
@@ -188,7 +188,7 @@ Unwind(
 Performs a left outer join with another collection.
 
 ```python
-from mongo_aggro import Lookup, Pipeline, Match
+from mongo_aggro import F, Lookup, Pipeline, Match
 
 # Simple lookup
 Lookup(
@@ -201,7 +201,7 @@ Lookup(
 # Lookup with pipeline
 Lookup(
     from_collection="orders",
-    let={"cust_id": "$customerId"},
+    let={"cust_id": F("customerId")},
     pipeline=Pipeline([
         Match(query={"$expr": {"$eq": ["$customerId", "$$cust_id"]}}),
     ]),
@@ -214,11 +214,11 @@ Lookup(
 Performs recursive search on a collection.
 
 ```python
-from mongo_aggro import GraphLookup
+from mongo_aggro import F, GraphLookup
 
 GraphLookup(
     from_collection="employees",
-    start_with="$reportsTo",
+    start_with=F("reportsTo"),
     connect_from_field="reportsTo",
     connect_to_field="name",
     as_field="reportingHierarchy",
@@ -280,12 +280,12 @@ Sample(size=5)
 Processes multiple pipelines in a single stage.
 
 ```python
-from mongo_aggro import Facet, Pipeline, Match, Count, Group
+from mongo_aggro import F, Facet, Pipeline, Count, Group, Sum
 
 Facet(pipelines={
     "totalCount": Pipeline([Count(field="total")]),
     "byCategory": Pipeline([
-        Group(id="$category", accumulators={"count": {"$sum": 1}})
+        Group(id=F("category"), count=Sum(1))
     ]),
 })
 ```

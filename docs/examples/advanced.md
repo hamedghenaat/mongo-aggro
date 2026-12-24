@@ -7,7 +7,7 @@ This page demonstrates advanced aggregation patterns using Mongo Aggro.
 ### Simple Join
 
 ```python
-from mongo_aggro import Pipeline, Match, Lookup, Unwind, Project
+from mongo_aggro import F, Pipeline, Match, Lookup, Unwind, Project
 
 pipeline = Pipeline([
     Match(query={"status": "active"}),
@@ -19,10 +19,10 @@ pipeline = Pipeline([
     ),
     Unwind(path="customer"),
     Project(fields={
-        "orderId": "$_id",
+        "orderId": F("_id"),
         "total": 1,
-        "customerName": "$customer.name",
-        "customerEmail": "$customer.email",
+        "customerName": F("customer.name"),
+        "customerEmail": F("customer.email"),
     }),
 ])
 ```
@@ -30,12 +30,12 @@ pipeline = Pipeline([
 ### Lookup with Pipeline
 
 ```python
-from mongo_aggro import Pipeline, Match, Lookup, Project, Unwind, Group
+from mongo_aggro import F, Pipeline, Match, Lookup, Project, Unwind, Group, Sum
 
 pipeline = Pipeline([
     Lookup(
         from_collection="orders",
-        let={"userId": "$_id"},
+        let={"userId": F("_id")},
         pipeline=Pipeline([
             Match(query={
                 "$expr": {"$eq": ["$customerId", "$$userId"]},
@@ -43,10 +43,8 @@ pipeline = Pipeline([
             }),
             Group(
                 id=None,
-                accumulators={
-                    "totalSpent": {"$sum": "$amount"},
-                    "orderCount": {"$sum": 1},
-                }
+                totalSpent=Sum(F("amount")),
+                orderCount=Sum(1),
             ),
         ]),
         as_field="orderStats"
@@ -64,7 +62,7 @@ pipeline = Pipeline([
 ### Multiple Lookups
 
 ```python
-from mongo_aggro import Pipeline, Lookup, Unwind, Project
+from mongo_aggro import F, Pipeline, Lookup, Unwind, Project
 
 pipeline = Pipeline([
     Lookup(
@@ -82,8 +80,8 @@ pipeline = Pipeline([
     Unwind(path="user"),
     Unwind(path="product"),
     Project(fields={
-        "userName": "$user.name",
-        "productName": "$product.name",
+        "userName": F("user.name"),
+        "productName": F("product.name"),
         "quantity": 1,
         "total": 1,
     }),
@@ -96,14 +94,14 @@ pipeline = Pipeline([
 
 ```python
 from mongo_aggro import (
-    Pipeline, Match, Facet, Group, Sort, Limit, Count, Sum, DESCENDING
+    F, Pipeline, Match, Facet, Group, Sort, Limit, Count, Sum, Avg, DESCENDING
 )
 
 pipeline = Pipeline([
     Match(query={"status": "active"}),
     Facet(pipelines={
         "byCategory": Pipeline([
-            Group(id="$category", accumulators={"count": {"$sum": 1}}),
+            Group(id=F("category"), count=Sum(1)),
             Sort(fields={"count": DESCENDING}),
         ]),
         "byPriceRange": Pipeline([
@@ -111,13 +109,13 @@ pipeline = Pipeline([
                 id={
                     "$switch": {
                         "branches": [
-                            {"case": {"$lt": ["$price", 50]}, "then": "budget"},
-                            {"case": {"$lt": ["$price", 200]}, "then": "mid"},
+                            {"case": F("price") < 50, "then": "budget"},
+                            {"case": F("price") < 200, "then": "mid"},
                         ],
                         "default": "premium"
                     }
                 },
-                accumulators={"count": {"$sum": 1}}
+                count=Sum(1),
             ),
         ]),
         "topRated": Pipeline([
@@ -128,10 +126,8 @@ pipeline = Pipeline([
         "stats": Pipeline([
             Group(
                 id=None,
-                accumulators={
-                    "avgPrice": {"$avg": "$price"},
-                    "totalProducts": {"$sum": 1},
-                }
+                avgPrice=Avg(field="price"),
+                totalProducts=Sum(1),
             ),
         ]),
     }),
@@ -143,7 +139,7 @@ pipeline = Pipeline([
 ### Running Totals
 
 ```python
-from mongo_aggro import Pipeline, Sort, SetWindowFields, ASCENDING
+from mongo_aggro import F, Pipeline, Sort, SetWindowFields, ASCENDING
 
 pipeline = Pipeline([
     Sort(fields={"date": ASCENDING}),
@@ -151,7 +147,7 @@ pipeline = Pipeline([
         sort_by={"date": ASCENDING},
         output={
             "runningTotal": {
-                "$sum": "$amount",
+                "$sum": F("amount"),
                 "window": {"documents": ["unbounded", "current"]}
             }
         }
@@ -162,15 +158,15 @@ pipeline = Pipeline([
 ### Moving Average
 
 ```python
-from mongo_aggro import Pipeline, SetWindowFields, ASCENDING
+from mongo_aggro import F, Pipeline, SetWindowFields, ASCENDING
 
 pipeline = Pipeline([
     SetWindowFields(
-        partition_by="$productId",
+        partition_by=F("productId"),
         sort_by={"date": ASCENDING},
         output={
             "movingAvg": {
-                "$avg": "$price",
+                "$avg": F("price"),
                 "window": {"documents": [-6, 0]}  # 7-day moving average
             }
         }
@@ -183,14 +179,14 @@ pipeline = Pipeline([
 ### Hierarchical Data with GraphLookup
 
 ```python
-from mongo_aggro import Pipeline, Match, GraphLookup, Project
+from mongo_aggro import F, Pipeline, Match, GraphLookup, Project
 
 # Find all descendants in an org chart
 pipeline = Pipeline([
     Match(query={"name": "CEO"}),
     GraphLookup(
         from_collection="employees",
-        start_with="$_id",
+        start_with=F("_id"),
         connect_from_field="_id",
         connect_to_field="managerId",
         as_field="subordinates",
@@ -210,11 +206,11 @@ pipeline = Pipeline([
 ### Histogram with Bucket
 
 ```python
-from mongo_aggro import Pipeline, Bucket
+from mongo_aggro import F, Pipeline, Bucket
 
 pipeline = Pipeline([
     Bucket(
-        group_by="$price",
+        group_by=F("price"),
         boundaries=[0, 25, 50, 100, 250, 500, 1000],
         default="Luxury",
         output={
@@ -229,11 +225,11 @@ pipeline = Pipeline([
 ### Auto Bucketing
 
 ```python
-from mongo_aggro import Pipeline, BucketAuto
+from mongo_aggro import F, Pipeline, BucketAuto
 
 pipeline = Pipeline([
     BucketAuto(
-        group_by="$age",
+        group_by=F("age"),
         buckets=5,
         output={
             "count": {"$sum": 1},

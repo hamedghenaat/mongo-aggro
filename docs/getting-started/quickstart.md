@@ -13,14 +13,14 @@ Mongo Aggro provides three main components:
 ## Your First Pipeline
 
 ```python
-from mongo_aggro import Pipeline, Match, Group, Sort, Limit, Sum
+from mongo_aggro import F, Pipeline, Match, Group, Sort, Limit, Sum
 
 # Create a simple pipeline
 pipeline = Pipeline([
     Match(query={"status": "active"}),
     Group(
-        id="$category",
-        accumulators={"count": {"$sum": 1}}
+        id=F("category"),
+        count=Sum(1),
     ),
     Sort(fields={"count": -1}),
     Limit(count=5),
@@ -44,7 +44,7 @@ Output:
 
 ```python
 from pymongo import MongoClient
-from mongo_aggro import Pipeline, Match, Group, Sort
+from mongo_aggro import F, Pipeline, Match, Group, Sort, Sum
 
 # Connect to MongoDB
 client = MongoClient("mongodb://localhost:27017")
@@ -55,8 +55,8 @@ collection = db["orders"]
 pipeline = Pipeline([
     Match(query={"year": 2024}),
     Group(
-        id="$product",
-        accumulators={"total_sales": {"$sum": "$amount"}}
+        id=F("product"),
+        total_sales=Sum(F("amount")),
     ),
     Sort(fields={"total_sales": -1}),
 ])
@@ -74,22 +74,19 @@ Mongo Aggro provides typed accumulator classes for cleaner code:
 
 ```python
 from mongo_aggro import (
-    Pipeline, Match, Group, Sort,
+    F, Pipeline, Match, Group, Sort,
     Sum, Avg, Max, Min, Count_,
-    merge_accumulators
 )
 
 pipeline = Pipeline([
     Match(query={"status": "completed"}),
     Group(
-        id="$category",
-        accumulators=merge_accumulators(
-            Sum(name="total_revenue", field="amount"),
-            Avg(name="avg_order", field="amount"),
-            Max(name="max_order", field="amount"),
-            Min(name="min_order", field="amount"),
-            Count_(name="order_count"),
-        )
+        id=F("category"),
+        total_revenue=Sum(F("amount")),
+        avg_order=Avg(field="amount"),
+        max_order=Max(field="amount"),
+        min_order=Min(field="amount"),
+        order_count=Count_(),
     ),
     Sort(fields={"total_revenue": -1}),
 ])
@@ -100,12 +97,12 @@ pipeline = Pipeline([
 You can also build pipelines using method chaining:
 
 ```python
-from mongo_aggro import Pipeline, Match, Group, Sort, Limit
+from mongo_aggro import F, Pipeline, Match, Group, Sort, Limit, Sum
 
 pipeline = (
     Pipeline()
     .add_stage(Match(query={"active": True}))
-    .add_stage(Group(id="$type", accumulators={"count": {"$sum": 1}}))
+    .add_stage(Group(id=F("type"), count=Sum(1)))
     .add_stage(Sort(fields={"count": -1}))
     .add_stage(Limit(count=10))
 )

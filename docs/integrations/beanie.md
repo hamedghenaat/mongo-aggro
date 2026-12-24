@@ -19,7 +19,7 @@ aggregate method without calling `to_list()`:
 from beanie import Document, init_beanie
 from motor.motor_asyncio import AsyncIOMotorClient
 from mongo_aggro import (
-    Pipeline, Match, Group, Sort, Sum, ASCENDING, DESCENDING
+    F, Pipeline, Match, Group, Sort, Sum, ASCENDING, DESCENDING
 )
 
 # Define your Beanie document
@@ -37,9 +37,9 @@ class Order(Document):
 pipeline = Pipeline([
     Match(query={"status": "completed"}),
     Group(
-        id="$category",
-        total_amount=Sum(name="total_amount", field="amount").to_expr(),
-        order_count={"$sum": 1}
+        id=F("category"),
+        total_amount=Sum(F("amount")),
+        order_count=Sum(1),
     ),
     Sort(fields={"total_amount": DESCENDING})
 ])
@@ -117,7 +117,7 @@ class PaginationQuery(BaseModel):
 
 ```python
 from mongo_aggro import (
-    Pipeline, Match, Group, Sort, Project, DESCENDING, Sum
+    F, Pipeline, Match, Group, Sort, Project, DESCENDING, Sum
 )
 from pydantic import BaseModel
 
@@ -150,13 +150,13 @@ async def get_sales_report(
     pipeline = Pipeline([
         Match(query=match_query),
         Group(
-            id="$category",
-            total_sales=Sum(name="total_sales", field="amount").to_expr(),
-            order_count={"$sum": 1}
+            id=F("category"),
+            total_sales=Sum(F("amount")),
+            order_count=Sum(1),
         ),
         Project(fields={
             "_id": 0,
-            "category": "$_id",
+            "category": F("_id"),
             "total_sales": 1,
             "order_count": 1
         })
@@ -175,7 +175,7 @@ async def get_sales_report(
 For complex operations not covered by typed classes, use `extend_raw()`:
 
 ```python
-from mongo_aggro import Pipeline, Match, DESCENDING
+from mongo_aggro import F, Pipeline, Match, DESCENDING
 
 pipeline = Pipeline([
     Match(query={"status": "active"}),
@@ -186,7 +186,7 @@ pipeline.extend_raw([
     {
         "$lookup": {
             "from": "targets",
-            "let": {"item_id": "$item_id"},
+            "let": {"item_id": F("item_id")},
             "pipeline": [
                 {"$match": {"$expr": {"$eq": ["$ItemId", "$$item_id"]}}}
             ],
@@ -199,7 +199,7 @@ pipeline.extend_raw([
             "_id": 0,
             "item_id": 1,
             "name": 1,
-            "target_value": {"$ifNull": ["$target.value", 0]},
+            "target_value": {"$ifNull": [F("target.value"), 0]},
         }
     }
 ])
@@ -214,7 +214,7 @@ You can mix Beanie's operators with Mongo Aggro stages:
 
 ```python
 from beanie.operators import In, And, Or
-from mongo_aggro import Pipeline, Match, Group, Project, Sum
+from mongo_aggro import F, Pipeline, Match, Group, Project, Sum
 
 # Use Beanie for the initial query
 query = Order.find(
@@ -228,12 +228,12 @@ query = Order.find(
 # Use Mongo Aggro for aggregation stages
 pipeline = Pipeline([
     Group(
-        id={"product_id": "$product_id", "label": "$label"},
-        value=Sum(name="value", field="data").to_expr(),
+        id={"product_id": F("product_id"), "label": F("label")},
+        value=Sum(F("data")),
     ),
     Project(fields={
-        "product_id": "$_id.product_id",
-        "label": "$_id.label",
+        "product_id": F("_id.product_id"),
+        "label": F("_id.label"),
         "value": 1,
         "_id": 0
     })
@@ -249,7 +249,7 @@ results = await query.aggregate(
 ## Complex Lookup with Sub-Pipeline
 
 ```python
-from mongo_aggro import Pipeline, Match, ASCENDING, DESCENDING
+from mongo_aggro import F, Pipeline, Match, ASCENDING, DESCENDING
 
 pipeline = Pipeline([
     Match(query={"product_id": product_id}),
@@ -260,7 +260,7 @@ pipeline.extend_raw([
     {
         "$lookup": {
             "from": "reviews",
-            "let": {"product_id": "$_id"},
+            "let": {"product_id": F("_id")},
             "pipeline": [
                 {
                     "$match": {

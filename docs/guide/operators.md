@@ -398,7 +398,7 @@ last_3 = SliceExpr(array=F("items"), n=-3)
 ### FilterExpr - Filter Array Elements
 
 ```python
-from mongo_aggro import F, Field, FilterExpr, GteExpr, Project, Pipeline
+from mongo_aggro import F, FilterExpr, GteExpr, Project, Pipeline
 
 # Filter items where price >= 100
 pipeline = Pipeline([
@@ -406,7 +406,7 @@ pipeline = Pipeline([
         "expensive_items": FilterExpr(
             input=F("items"),
             as_="item",
-            cond=GteExpr(left=Field("$$item.price"), right=100)
+            cond=GteExpr(left=F("$$item.price"), right=100)
         )
     })
 ])
@@ -416,8 +416,8 @@ active_high_value = FilterExpr(
     input=F("orders"),
     as_="order",
     cond=(
-        (Field("$$order.status") == "active")
-        & (Field("$$order.total") > 1000)
+        (F("$$order.status") == "active")
+        & (F("$$order.total") > 1000)
     )
 )
 ```
@@ -425,7 +425,7 @@ active_high_value = FilterExpr(
 ### MapExpr - Transform Array Elements
 
 ```python
-from mongo_aggro import F, Field, MapExpr, MultiplyExpr, Project, Pipeline
+from mongo_aggro import F, MapExpr, MultiplyExpr, Project, Pipeline
 
 # Apply 10% increase to all prices
 pipeline = Pipeline([
@@ -433,7 +433,7 @@ pipeline = Pipeline([
         "increased_prices": MapExpr(
             input=F("prices"),
             as_="price",
-            in_=MultiplyExpr(operands=[Field("$$price"), 1.1])
+            in_=MultiplyExpr(operands=[F("$$price"), 1.1])
         )
     })
 ])
@@ -442,14 +442,14 @@ pipeline = Pipeline([
 names = MapExpr(
     input=F("users"),
     as_="user",
-    in_=Field("$$user.name")
+    in_=F("$$user.name")
 )
 ```
 
 ### ReduceExpr - Aggregate Array to Single Value
 
 ```python
-from mongo_aggro import F, Field, ReduceExpr, AddExpr, Project, Pipeline
+from mongo_aggro import F, ReduceExpr, AddExpr, Project, Pipeline
 
 # Sum all quantities
 pipeline = Pipeline([
@@ -457,7 +457,7 @@ pipeline = Pipeline([
         "total_qty": ReduceExpr(
             input=F("items"),
             initial_value=0,
-            in_=AddExpr(operands=[Field("$$value"), Field("$$this.qty")])
+            in_=AddExpr(operands=[F("$$value"), F("$$this.qty")])
         )
     })
 ])
@@ -467,9 +467,9 @@ joined = ReduceExpr(
     input=F("tags"),
     initial_value="",
     in_=CondExpr(
-        if_=(Field("$$value") == ""),
-        then=Field("$$this"),
-        else_=ConcatExpr(strings=[Field("$$value"), ", ", Field("$$this")])
+        if_=(F("$$value") == ""),
+        then=F("$$this"),
+        else_=ConcatExpr(strings=[F("$$value"), ", ", F("$$this")])
     )
 )
 ```
@@ -810,7 +810,7 @@ pipeline = Pipeline([
 
 ```python
 from mongo_aggro import (
-    F, Field, LetExpr, MultiplyExpr, AddExpr, GtExpr,
+    F, LetExpr, MultiplyExpr, AddExpr, GtExpr,
     CondExpr, Project, Pipeline
 )
 
@@ -823,9 +823,9 @@ pipeline = Pipeline([
                 "taxRate": 0.08,
             },
             in_=CondExpr(
-                if_=GtExpr(left=Field("$$subtotal"), right=100),
-                then=MultiplyExpr(operands=[Field("$$subtotal"), 0.9]),
-                else_=Field("$$subtotal")
+                if_=GtExpr(left=F("$$subtotal"), right=100),
+                then=MultiplyExpr(operands=[F("$$subtotal"), 0.9]),
+                else_=F("$$subtotal")
             )
         ),
     })
@@ -1525,8 +1525,8 @@ from mongo_aggro import (
 
 pipeline = Pipeline([
     Group(
-        id="$category",
-        fields={
+        id=F("category"),
+        accumulators={
             # Single top scorer
             "topPlayer": TopExpr(
                 sort_by={"score": -1},
@@ -1627,7 +1627,7 @@ Match(query=Expr(expression=EncStrNormalizedEqExpr(
 from mongo_aggro import (
     F, Pipeline, Match, Project, Group,
     AddExpr, MultiplyExpr, CondExpr, FilterExpr, ReduceExpr,
-    Field, Expr, Sum
+    Expr, Sum
 )
 
 # Calculate order totals with discounts
@@ -1644,10 +1644,10 @@ pipeline = Pipeline([
             input=F("items"),
             initial_value=0,
             in_=AddExpr(operands=[
-                Field("$$value"),
+                F("$$value"),
                 MultiplyExpr(operands=[
-                    Field("$$this.price"),
-                    Field("$$this.qty")
+                    F("$$this.price"),
+                    F("$$this.qty")
                 ])
             ])
         ),

@@ -7,7 +7,7 @@ This page shows basic examples of common aggregation patterns using Mongo Aggro.
 ### Get Active Users Sorted by Date
 
 ```python
-from mongo_aggro import Pipeline, Match, Sort, Limit, DESCENDING
+from mongo_aggro import F, Pipeline, Match, Sort, Limit, DESCENDING
 
 pipeline = Pipeline([
     Match(query={"status": "active"}),
@@ -44,10 +44,10 @@ pipeline = Pipeline([
 ### Count by Category
 
 ```python
-from mongo_aggro import Pipeline, Group, Sort, DESCENDING
+from mongo_aggro import F, Pipeline, Group, Sort, Sum, DESCENDING
 
 pipeline = Pipeline([
-    Group(id="$category", accumulators={"count": {"$sum": 1}}),
+    Group(id=F("category"), count=Sum(1)),
     Sort(fields={"count": DESCENDING}),
 ])
 ```
@@ -56,19 +56,17 @@ pipeline = Pipeline([
 
 ```python
 from mongo_aggro import (
-    Pipeline, Match, Group, Sort,
-    Sum, Avg, merge_accumulators, DESCENDING
+    F, Pipeline, Match, Group, Sort,
+    Sum, Avg, DESCENDING
 )
 
 pipeline = Pipeline([
     Match(query={"status": "completed"}),
     Group(
-        id="$productId",
-        accumulators=merge_accumulators(
-            Sum(name="totalSales", field="amount"),
-            Sum(name="quantity", field="qty"),
-            Avg(name="avgPrice", field="price"),
-        )
+        id=F("productId"),
+        totalSales=Sum(F("amount")),
+        quantity=Sum(F("qty")),
+        avgPrice=Avg(field="price"),
     ),
     Sort(fields={"totalSales": DESCENDING}),
 ])
@@ -77,12 +75,12 @@ pipeline = Pipeline([
 ### Group by Multiple Fields
 
 ```python
-from mongo_aggro import Pipeline, Group, Sort, Sum, DESCENDING
+from mongo_aggro import F, Pipeline, Group, Sort, Sum, DESCENDING
 
 pipeline = Pipeline([
     Group(
-        id={"year": "$year", "month": "$month"},
-        accumulators={"total": {"$sum": "$amount"}}
+        id={"year": F("year"), "month": F("month")},
+        total=Sum(F("amount")),
     ),
     Sort(fields={"_id.year": DESCENDING, "_id.month": DESCENDING}),
 ])
@@ -93,11 +91,11 @@ pipeline = Pipeline([
 ### Unwind and Count
 
 ```python
-from mongo_aggro import Pipeline, Unwind, Group, Sort, DESCENDING
+from mongo_aggro import F, Pipeline, Unwind, Group, Sort, Sum, DESCENDING
 
 pipeline = Pipeline([
     Unwind(path="tags"),
-    Group(id="$tags", accumulators={"count": {"$sum": 1}}),
+    Group(id=F("tags"), count=Sum(1)),
     Sort(fields={"count": DESCENDING}),
 ])
 ```
@@ -105,15 +103,15 @@ pipeline = Pipeline([
 ### Flatten Nested Arrays
 
 ```python
-from mongo_aggro import Pipeline, Match, Unwind, Project
+from mongo_aggro import F, Pipeline, Match, Unwind, Project
 
 pipeline = Pipeline([
     Match(query={"status": "active"}),
     Unwind(path="items"),
     Project(fields={
-        "orderId": "$_id",
-        "itemName": "$items.name",
-        "itemPrice": "$items.price",
+        "orderId": F("_id"),
+        "itemName": F("items.name"),
+        "itemPrice": F("items.price"),
     }),
 ])
 ```
@@ -166,14 +164,14 @@ pipeline = Pipeline([
 ### Rename Fields
 
 ```python
-from mongo_aggro import Pipeline, Project
+from mongo_aggro import F, Pipeline, Project
 
 pipeline = Pipeline([
     Project(fields={
         "_id": 0,
-        "userId": "$_id",
-        "fullName": "$name",
-        "emailAddress": "$email",
+        "userId": F("_id"),
+        "fullName": F("name"),
+        "emailAddress": F("email"),
     }),
 ])
 ```
@@ -181,15 +179,15 @@ pipeline = Pipeline([
 ### Computed Fields
 
 ```python
-from mongo_aggro import Pipeline, AddFields, Project
+from mongo_aggro import F, Pipeline, AddFields, Project
 
 pipeline = Pipeline([
     AddFields(fields={
-        "totalPrice": {"$multiply": ["$price", "$quantity"]},
+        "totalPrice": F("price") * F("quantity"),
         "discountedPrice": {
             "$subtract": [
-                {"$multiply": ["$price", "$quantity"]},
-                "$discount"
+                F("price") * F("quantity"),
+                F("discount"),
             ]
         },
     }),
@@ -206,13 +204,13 @@ pipeline = Pipeline([
 ### Using $cond
 
 ```python
-from mongo_aggro import Pipeline, AddFields
+from mongo_aggro import F, Pipeline, AddFields
 
 pipeline = Pipeline([
     AddFields(fields={
         "status": {
             "$cond": {
-                "if": {"$gte": ["$score", 70]},
+                "if": F("score") >= 70,
                 "then": "pass",
                 "else": "fail"
             }
@@ -224,17 +222,17 @@ pipeline = Pipeline([
 ### Using $switch
 
 ```python
-from mongo_aggro import Pipeline, AddFields
+from mongo_aggro import F, Pipeline, AddFields
 
 pipeline = Pipeline([
     AddFields(fields={
         "grade": {
             "$switch": {
                 "branches": [
-                    {"case": {"$gte": ["$score", 90]}, "then": "A"},
-                    {"case": {"$gte": ["$score", 80]}, "then": "B"},
-                    {"case": {"$gte": ["$score", 70]}, "then": "C"},
-                    {"case": {"$gte": ["$score", 60]}, "then": "D"},
+                    {"case": F("score") >= 90, "then": "A"},
+                    {"case": F("score") >= 80, "then": "B"},
+                    {"case": F("score") >= 70, "then": "C"},
+                    {"case": F("score") >= 60, "then": "D"},
                 ],
                 "default": "F"
             }

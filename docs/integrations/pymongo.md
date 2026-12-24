@@ -15,7 +15,7 @@ pip install mongo-aggro pymongo
 ```python
 from pymongo import MongoClient
 from mongo_aggro import (
-    Pipeline, Match, Group, Sort, Sum, ASCENDING, DESCENDING
+    F, Pipeline, Match, Group, Sort, Sum, ASCENDING, DESCENDING
 )
 
 # Connect to MongoDB
@@ -27,9 +27,9 @@ orders = db['orders']
 pipeline = Pipeline([
     Match(query={"status": "completed"}),
     Group(
-        id="$category",
-        total_amount=Sum(name="total_amount", field="amount").to_expr(),
-        order_count={"$sum": 1}
+        id=F("category"),
+        total_amount=Sum(F("amount")),
+        order_count=Sum(1),
     ),
     Sort(fields={"total_amount": DESCENDING})
 ])
@@ -79,7 +79,7 @@ the same way:
 ```python
 import asyncio
 from motor.motor_asyncio import AsyncIOMotorClient
-from mongo_aggro import Pipeline, Match, Group, Sort, DESCENDING
+from mongo_aggro import F, Pipeline, Match, Group, Sort, Sum, DESCENDING
 
 async def get_category_stats():
     client = AsyncIOMotorClient('mongodb://localhost:27017/')
@@ -89,9 +89,9 @@ async def get_category_stats():
     pipeline = Pipeline([
         Match(query={"status": "completed"}),
         Group(
-            id="$category",
-            total={"$sum": "$amount"},
-            count={"$sum": 1}
+            id=F("category"),
+            total=Sum(F("amount")),
+            count=Sum(1),
         ),
         Sort(fields={"total": DESCENDING})
     ])
@@ -111,7 +111,7 @@ results = asyncio.run(get_category_stats())
 ### Lookup (Join)
 
 ```python
-from mongo_aggro import Pipeline, Match, Lookup, Unwind, Project
+from mongo_aggro import F, Pipeline, Match, Lookup, Unwind, Project
 
 pipeline = Pipeline([
     Match(query={"status": "active"}),
@@ -124,10 +124,10 @@ pipeline = Pipeline([
     Unwind(path="customer"),
     Project(fields={
         "_id": 0,
-        "order_id": "$_id",
+        "order_id": F("_id"),
         "amount": 1,
-        "customer_name": "$customer.name",
-        "customer_email": "$customer.email"
+        "customer_name": F("customer.name"),
+        "customer_email": F("customer.email")
     })
 ])
 
@@ -139,28 +139,28 @@ results = list(orders.aggregate(pipeline))
 
 ```python
 from mongo_aggro import (
-    Pipeline, Match, Facet, Group, Sort, Limit, DESCENDING
+    F, Pipeline, Match, Facet, Group, Sort, Limit, Sum, Avg, DESCENDING
 )
 
 pipeline = Pipeline([
     Match(query={"year": 2024}),
     Facet(pipelines={
         "by_category": [
-            Group(id="$category", count={"$sum": 1}),
+            Group(id=F("category"), count=Sum(1)),
             Sort(fields={"count": DESCENDING}),
             Limit(count=5)
         ],
         "by_region": [
-            Group(id="$region", total={"$sum": "$amount"}),
+            Group(id=F("region"), total=Sum(F("amount"))),
             Sort(fields={"total": DESCENDING}),
             Limit(count=5)
         ],
         "total_stats": [
             Group(
                 id=None,
-                total_orders={"$sum": 1},
-                total_amount={"$sum": "$amount"},
-                avg_amount={"$avg": "$amount"}
+                total_orders=Sum(1),
+                total_amount=Sum(F("amount")),
+                avg_amount=Avg(field="amount"),
             )
         ]
     })
@@ -174,20 +174,20 @@ results = list(orders.aggregate(pipeline))
 ### Window Functions
 
 ```python
-from mongo_aggro import Pipeline, Match, SetWindowFields, Sort, ASCENDING
+from mongo_aggro import F, Pipeline, Match, SetWindowFields, Sort, ASCENDING
 
 pipeline = Pipeline([
     Match(query={"year": 2024}),
     SetWindowFields(
-        partition_by="$region",
+        partition_by=F("region"),
         sort_by={"date": ASCENDING},
         output={
             "running_total": {
-                "$sum": "$amount",
+                "$sum": F("amount"),
                 "window": {"documents": ["unbounded", "current"]}
             },
             "moving_avg": {
-                "$avg": "$amount",
+                "$avg": F("amount"),
                 "window": {"documents": [-2, 2]}
             }
         }
@@ -219,7 +219,7 @@ results = list(cursor)
 ## Building Dynamic Pipelines
 
 ```python
-from mongo_aggro import DESCENDING
+from mongo_aggro import F, Sum, Avg, DESCENDING
 
 def build_sales_pipeline(
     start_date=None,
@@ -243,10 +243,10 @@ def build_sales_pipeline(
 
     # Dynamic grouping
     pipeline.add_stage(Group(
-        id=f"${group_by}",
-        total={"$sum": "$amount"},
-        count={"$sum": 1},
-        avg={"$avg": "$amount"}
+        id=F(group_by),
+        total=Sum(F("amount")),
+        count=Sum(1),
+        avg=Avg(field="amount"),
     ))
 
     pipeline.add_stage(Sort(fields={"total": DESCENDING}))
@@ -268,9 +268,11 @@ results = list(orders.aggregate(pipeline))
 ## Mixing Typed and Raw Stages
 
 ```python
+from mongo_aggro import F, Group, Match, Pipeline, Sum
+
 pipeline = Pipeline([
     Match(query={"type": "sale"}),
-    Group(id="$product_id", total={"$sum": "$quantity"})
+    Group(id=F("product_id"), total=Sum(F("quantity")))
 ])
 
 # Add raw stages for complex operations
@@ -278,7 +280,7 @@ pipeline.extend_raw([
     {
         "$lookup": {
             "from": "products",
-            "let": {"pid": "$_id"},
+            "let": {"pid": F("_id")},
             "pipeline": [
                 {"$match": {"$expr": {"$eq": ["$_id", "$$pid"]}}},
                 {"$project": {"name": 1, "category": 1}}
@@ -290,9 +292,9 @@ pipeline.extend_raw([
     {
         "$project": {
             "_id": 0,
-            "product_name": "$product.name",
-            "category": "$product.category",
-            "total_sold": "$total"
+            "product_name": F("product.name"),
+            "category": F("product.category"),
+            "total_sold": F("total")
         }
     }
 ])
@@ -308,7 +310,7 @@ from pymongo.errors import OperationFailure
 
 pipeline = Pipeline([
     Match(query={"status": "active"}),
-    Group(id="$category", total={"$sum": "$amount"})
+    Group(id=F("category"), total=Sum(F("amount")))
 ])
 
 try:
@@ -393,7 +395,7 @@ result = paginate_aggregate(
     orders,
     Pipeline([
         Match(query={"status": "completed"}),
-        Group(id="$category", total={"$sum": "$amount"})
+        Group(id=F("category"), total=Sum(F("amount")))
     ]),
     page=2,
     page_size=10,

@@ -19,7 +19,7 @@ pipelines, update pipelines, query operators, expressions, and accumulators.
 It uses Pydantic v2 models so pipeline definitions remain readable in Python,
 serialise nested values automatically, and can be passed directly to PyMongo.
 
-Release **0.3.1** supports MongoDB 7 and 8 aggregation stages, extended
+Release **0.3.2** supports MongoDB 7 and 8 aggregation stages, extended
 expressions, find projection operators, and validated update pipelines.
 
 ## Features
@@ -75,17 +75,15 @@ updates: `$addFields`, `$set`, `$project`, `$unset`, `$replaceRoot`, and
 ## Quick Example
 
 ```python
-from mongo_aggro import Pipeline, Match, Group, Sort, Limit, Sum, Avg
+from mongo_aggro import F, Pipeline, Match, Group, Sort, Limit, Sum, Avg
 
 # Build a pipeline
 pipeline = Pipeline([
     Match(query={"status": "active"}),
     Group(
-        id="$category",
-        accumulators={
-            "total": {"$sum": "$amount"},
-            "count": {"$sum": 1},
-        }
+        id=F("category"),
+        total=Sum(F("amount")),
+        count=Sum(1),
     ),
     Sort(fields={"total": -1}),
     Limit(count=10),

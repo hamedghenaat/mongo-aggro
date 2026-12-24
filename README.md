@@ -8,7 +8,7 @@ expressions, accumulators, query operators, and direct PyMongo integration.
 [![Python](https://img.shields.io/pypi/pyversions/mongo-aggro)](https://pypi.org/project/mongo-aggro/)
 [![License](https://img.shields.io/pypi/l/mongo-aggro)](https://github.com/hamedghenaat/mongo-aggro/blob/main/LICENSE)
 
-Current release: **0.3.1**
+Current release: **0.3.2**
 
 ## Features
 
@@ -34,20 +34,19 @@ pip install mongo-aggro
 ## Quick Start
 
 ```python
-from mongo_aggro import Pipeline, Match, Group, Sort, Expr
-from mongo_aggro.expressions import F
+from mongo_aggro import F, Pipeline, Match, Group, Sort, Expr, Sum
 
 # Traditional approach
 pipeline = Pipeline([
     Match(query={"status": "active"}),
-    Group(id="$category", accumulators={"total": {"$sum": "$amount"}}),
+    Group(id=F("category"), total=Sum(F("amount"))),
     Sort(fields={"total": -1})
 ])
 
 # Python operator syntax
 pipeline = Pipeline([
     Match(query=Expr(expression=(F("status") == "active"))),
-    Group(id="$category", accumulators={"total": {"$sum": "$amount"}}),
+    Group(id=F("category"), total=Sum(F("amount"))),
 ])
 
 # Pass directly to MongoDB
@@ -201,15 +200,14 @@ Match(query={
 ## Accumulators
 
 ```python
-from mongo_aggro import Group, Sum, Avg, Max, Push, merge_accumulators
+from mongo_aggro import F, Group, Sum, Avg, Max, Push
 
 Group(
-    id="$category",
-    accumulators=merge_accumulators(
-        Sum(name="total", field="amount"),
-        Avg(name="average", field="price"),
-        Max(name="highest", field="price"),
-    )
+    id=F("category"),
+    total=Sum(F("amount")),
+    average=Avg(field="price"),
+    highest=Max(field="price"),
+    items=Push(field="item"),
 )
 ```
 

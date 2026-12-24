@@ -31,10 +31,10 @@ dictionaries and typed accumulator instances remain supported.
 Use typed accumulator classes for better IDE support and validation:
 
 ```python
-from mongo_aggro import Group, Sum, Avg, Max, Min, merge_accumulators
+from mongo_aggro import F, Group, Sum, Avg, Max, Min, merge_accumulators
 
 Group(
-    id="$category",
+    id=F("category"),
     accumulators=merge_accumulators(
         Sum(name="totalSales", field="amount"),
         Avg(name="avgSale", field="amount"),
@@ -74,7 +74,7 @@ from mongo_aggro import (
 )
 
 group = Group(
-    id="$customer",
+    id=F("customer"),
     total=Sum(field="amount"),
     average=Avg(field="amount"),
     minimum=Min(field="amount"),
@@ -91,7 +91,7 @@ group = Group(
         init="function() { return 0; }",
         accumulate="function(state, value) { return state + value; }",
         merge="function(left, right) { return left + right; }",
-        accumulate_args=["$amount"],
+        accumulate_args=[F("amount")],
     ),
     top=TopN(n=3, sort_by={"score": -1}, output="$item"),
     bottom=BottomN(n=3, sort_by={"score": 1}, output="$item"),
@@ -111,7 +111,7 @@ accumulator inherits the mapping key as its output name:
 
 ```python
 Group(
-    id="$customer",
+    id=F("customer"),
     accumulators={"total": Sum(F("amount"))},
 )
 ```
@@ -122,10 +122,10 @@ For simple cases, raw dicts work too:
 
 ```python
 Group(
-    id="$category",
+    id=F("category"),
     accumulators={
-        "totalSales": {"$sum": "$amount"},
-        "avgSale": {"$avg": "$amount"},
+        "totalSales": {"$sum": F("amount")},
+        "avgSale": {"$avg": F("amount")},
     }
 )
 ```
@@ -137,10 +137,10 @@ Group(
 Sums values or counts documents.
 
 ```python
-from mongo_aggro import Sum
+from mongo_aggro import F, Sum
 
 # Sum a field
-Sum(name="total", field="amount")
+Sum(name="total", operand=F("amount"))
 # {"total": {"$sum": "$amount"}}
 
 # Count documents
@@ -194,14 +194,17 @@ Last(name="lastOrder", field="orderId")
 Adds values to an array.
 
 ```python
-from mongo_aggro import Push
+from mongo_aggro import F, Push
 
 # Push field values
 Push(name="items", field="itemName")
 # {"items": {"$push": "$itemName"}}
 
 # Push expressions
-Push(name="orderDetails", expression={"id": "$orderId", "amount": "$total"})
+Push(
+    name="orderDetails",
+    expression={"id": F("orderId"), "amount": F("total")},
+)
 # {"orderDetails": {"$push": {"id": "$orderId", "amount": "$total"}}}
 ```
 
@@ -320,25 +323,22 @@ MinN(name="lowest3Scores", n=3, input="$score")
 
 ```python
 from mongo_aggro import (
-    Pipeline, Match, Group, Sort, Limit,
+    F, Pipeline, Match, Group, Sort, Limit,
     Sum, Avg, Max, Min, First, Last, Push, Count_,
-    merge_accumulators
 )
 
 pipeline = Pipeline([
     Match(query={"status": "completed", "year": 2024}),
     Group(
-        id="$category",
-        accumulators=merge_accumulators(
-            Sum(name="totalRevenue", field="amount"),
-            Avg(name="avgOrderValue", field="amount"),
-            Max(name="largestOrder", field="amount"),
-            Min(name="smallestOrder", field="amount"),
-            First(name="firstOrderDate", field="orderDate"),
-            Last(name="lastOrderDate", field="orderDate"),
-            Push(name="allOrderIds", field="orderId"),
-            Count_(name="orderCount"),
-        )
+        id=F("category"),
+        totalRevenue=Sum(F("amount")),
+        avgOrderValue=Avg(field="amount"),
+        largestOrder=Max(field="amount"),
+        smallestOrder=Min(field="amount"),
+        firstOrderDate=First(field="orderDate"),
+        lastOrderDate=Last(field="orderDate"),
+        allOrderIds=Push(field="orderId"),
+        orderCount=Count_(),
     ),
     Sort(fields={"totalRevenue": -1}),
     Limit(count=10),

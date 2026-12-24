@@ -20,7 +20,7 @@ Pydantic v2 models with automatic nested serialization.
 
 ## Project facts
 
-- Current release: 0.3.1
+- Current release: 0.3.2
 - License: MIT
 - Python: 3.12 or newer
 - Required dependency: Pydantic 2.10 or newer
