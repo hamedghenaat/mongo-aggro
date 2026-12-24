@@ -4,6 +4,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mongo_aggro.expressions.base import Field as FieldPath
+
 
 class Accumulator(BaseModel):
     """Base class for accumulator operators used in $group stage."""
@@ -11,9 +13,22 @@ class Accumulator(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
         extra="forbid",
+        arbitrary_types_allowed=True,
     )
 
-    name: str = Field(..., description="Output field name")
+    name: str | None = Field(
+        default=None,
+        description="Output field name",
+    )
+
+    @property
+    def output_name(self) -> str:
+        """Return the output name or raise when it was not assigned."""
+        if self.name is None:
+            raise ValueError(
+                "an accumulator needs a name before it can be serialized"
+            )
+        return self.name
 
     def model_dump(self, **kwargs: Any) -> dict[str, dict[str, Any]]:
         raise NotImplementedError
@@ -31,22 +46,45 @@ class Sum(Accumulator):
         {"count": {"$sum": 1}}
     """
 
-    field: str | None = Field(
+    field: str | FieldPath | None = Field(
         default=None, description="Field path to sum (without $)"
     )
     value: int | float | None = Field(
         default=None, description="Literal value to sum (e.g., 1 for counting)"
     )
 
+    def __init__(
+        self,
+        operand: FieldPath | int | float | None = None,
+        *,
+        name: str | None = None,
+        field: str | FieldPath | None = None,
+        value: int | float | None = None,
+    ) -> None:
+        """Create a sum from a field reference or literal value."""
+        if operand is not None:
+            if field is not None or value is not None:
+                raise TypeError("pass an operand or field/value, not both")
+            if isinstance(operand, FieldPath):
+                field = operand
+            elif isinstance(operand, int | float):
+                value = operand
+            else:
+                raise TypeError("Sum operand must be a Field, int, or float")
+        super().__init__(name=name, field=field, value=value)
+
     def model_dump(self, **kwargs: Any) -> dict[str, dict[str, Any]]:
         if self.field is not None:
-            field_path = (
-                f"${self.field}"
-                if not self.field.startswith("$")
-                else self.field
-            )
-            return {self.name: {"$sum": field_path}}
-        return {self.name: {"$sum": self.value}}
+            if isinstance(self.field, FieldPath):
+                field_path = str(self.field)
+            else:
+                field_path = (
+                    f"${self.field}"
+                    if not self.field.startswith("$")
+                    else self.field
+                )
+            return {self.output_name: {"$sum": field_path}}
+        return {self.output_name: {"$sum": self.value}}
 
 
 class Avg(Accumulator):
@@ -64,7 +102,7 @@ class Avg(Accumulator):
         field_path = (
             f"${self.field}" if not self.field.startswith("$") else self.field
         )
-        return {self.name: {"$avg": field_path}}
+        return {self.output_name: {"$avg": field_path}}
 
 
 class Min(Accumulator):
@@ -82,7 +120,7 @@ class Min(Accumulator):
         field_path = (
             f"${self.field}" if not self.field.startswith("$") else self.field
         )
-        return {self.name: {"$min": field_path}}
+        return {self.output_name: {"$min": field_path}}
 
 
 class Max(Accumulator):
@@ -100,7 +138,7 @@ class Max(Accumulator):
         field_path = (
             f"${self.field}" if not self.field.startswith("$") else self.field
         )
-        return {self.name: {"$max": field_path}}
+        return {self.output_name: {"$max": field_path}}
 
 
 class First(Accumulator):
@@ -118,7 +156,7 @@ class First(Accumulator):
         field_path = (
             f"${self.field}" if not self.field.startswith("$") else self.field
         )
-        return {self.name: {"$first": field_path}}
+        return {self.output_name: {"$first": field_path}}
 
 
 class Last(Accumulator):
@@ -136,7 +174,7 @@ class Last(Accumulator):
         field_path = (
             f"${self.field}" if not self.field.startswith("$") else self.field
         )
-        return {self.name: {"$last": field_path}}
+        return {self.output_name: {"$last": field_path}}
 
 
 class Push(Accumulator):
@@ -163,13 +201,13 @@ class Push(Accumulator):
 
     def model_dump(self, **kwargs: Any) -> dict[str, dict[str, Any]]:
         if self.expression is not None:
-            return {self.name: {"$push": self.expression}}
+            return {self.output_name: {"$push": self.expression}}
         field_path = (
             f"${self.field}"
             if self.field and not self.field.startswith("$")
             else self.field
         )
-        return {self.name: {"$push": field_path}}
+        return {self.output_name: {"$push": field_path}}
 
 
 class AddToSet(Accumulator):
@@ -187,7 +225,7 @@ class AddToSet(Accumulator):
         field_path = (
             f"${self.field}" if not self.field.startswith("$") else self.field
         )
-        return {self.name: {"$addToSet": field_path}}
+        return {self.output_name: {"$addToSet": field_path}}
 
 
 class StdDevPop(Accumulator):
@@ -205,7 +243,7 @@ class StdDevPop(Accumulator):
         field_path = (
             f"${self.field}" if not self.field.startswith("$") else self.field
         )
-        return {self.name: {"$stdDevPop": field_path}}
+        return {self.output_name: {"$stdDevPop": field_path}}
 
 
 class StdDevSamp(Accumulator):
@@ -223,7 +261,7 @@ class StdDevSamp(Accumulator):
         field_path = (
             f"${self.field}" if not self.field.startswith("$") else self.field
         )
-        return {self.name: {"$stdDevSamp": field_path}}
+        return {self.output_name: {"$stdDevSamp": field_path}}
 
 
 class Count_(Accumulator):
@@ -236,7 +274,7 @@ class Count_(Accumulator):
     """
 
     def model_dump(self, **kwargs: Any) -> dict[str, dict[str, Any]]:
-        return {self.name: {"$count": {}}}
+        return {self.output_name: {"$count": {}}}
 
 
 class MergeObjects(Accumulator):
@@ -254,7 +292,7 @@ class MergeObjects(Accumulator):
         field_path = (
             f"${self.field}" if not self.field.startswith("$") else self.field
         )
-        return {self.name: {"$mergeObjects": field_path}}
+        return {self.output_name: {"$mergeObjects": field_path}}
 
 
 class Accumulate(Accumulator):
@@ -303,7 +341,7 @@ class Accumulate(Accumulator):
             result["initArgs"] = self.init_args
         if self.accumulate_args is not None:
             result["accumulateArgs"] = self.accumulate_args
-        return {self.name: {"$accumulator": result}}
+        return {self.output_name: {"$accumulator": result}}
 
 
 class TopN(Accumulator):
@@ -336,7 +374,7 @@ class TopN(Accumulator):
 
     def model_dump(self, **kwargs: Any) -> dict[str, dict[str, Any]]:
         return {
-            self.name: {
+            self.output_name: {
                 "$topN": {
                     "n": self.n,
                     "sortBy": self.sort_by,
@@ -376,7 +414,7 @@ class BottomN(Accumulator):
 
     def model_dump(self, **kwargs: Any) -> dict[str, dict[str, Any]]:
         return {
-            self.name: {
+            self.output_name: {
                 "$bottomN": {
                     "n": self.n,
                     "sortBy": self.sort_by,
@@ -399,7 +437,9 @@ class FirstN(Accumulator):
     input: str | dict[str, Any] = Field(..., description="Input expression")
 
     def model_dump(self, **kwargs: Any) -> dict[str, dict[str, Any]]:
-        return {self.name: {"$firstN": {"n": self.n, "input": self.input}}}
+        return {
+            self.output_name: {"$firstN": {"n": self.n, "input": self.input}}
+        }
 
 
 class LastN(Accumulator):
@@ -415,7 +455,9 @@ class LastN(Accumulator):
     input: str | dict[str, Any] = Field(..., description="Input expression")
 
     def model_dump(self, **kwargs: Any) -> dict[str, dict[str, Any]]:
-        return {self.name: {"$lastN": {"n": self.n, "input": self.input}}}
+        return {
+            self.output_name: {"$lastN": {"n": self.n, "input": self.input}}
+        }
 
 
 class MaxN(Accumulator):
@@ -431,7 +473,9 @@ class MaxN(Accumulator):
     input: str | dict[str, Any] = Field(..., description="Input expression")
 
     def model_dump(self, **kwargs: Any) -> dict[str, dict[str, Any]]:
-        return {self.name: {"$maxN": {"n": self.n, "input": self.input}}}
+        return {
+            self.output_name: {"$maxN": {"n": self.n, "input": self.input}}
+        }
 
 
 class MinN(Accumulator):
@@ -447,7 +491,9 @@ class MinN(Accumulator):
     input: str | dict[str, Any] = Field(..., description="Input expression")
 
     def model_dump(self, **kwargs: Any) -> dict[str, dict[str, Any]]:
-        return {self.name: {"$minN": {"n": self.n, "input": self.input}}}
+        return {
+            self.output_name: {"$minN": {"n": self.n, "input": self.input}}
+        }
 
 
 def merge_accumulators(*accumulators: Accumulator) -> dict[str, Any]:

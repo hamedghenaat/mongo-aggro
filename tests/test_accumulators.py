@@ -1,10 +1,13 @@
 """Tests for accumulator classes."""
 
+import pytest
+
 from mongo_aggro import (
     AddToSet,
     Avg,
     BottomN,
     Count_,
+    F,
     First,
     FirstN,
     Last,
@@ -47,6 +50,24 @@ def test_sum_value_float() -> None:
     """Sum with float value."""
     acc = Sum(name="weighted", value=0.5)
     assert acc.model_dump() == {"weighted": {"$sum": 0.5}}
+
+
+def test_sum_positional_field_operand() -> None:
+    """Sum accepts a field helper as its positional operand."""
+    acc = Sum(F("amount"), name="total")
+    assert acc.model_dump() == {"total": {"$sum": "$amount"}}
+
+
+def test_sum_positional_literal_operand() -> None:
+    """Sum accepts a numeric positional operand for counting."""
+    acc = Sum(1, name="count")
+    assert acc.model_dump() == {"count": {"$sum": 1}}
+
+
+def test_unnamed_sum_requires_group_output_name() -> None:
+    """An unnamed accumulator is serialized after Group assigns its name."""
+    with pytest.raises(ValueError, match="needs a name"):
+        Sum(F("amount")).model_dump()
 
 
 # --- Avg Tests ---

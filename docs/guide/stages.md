@@ -88,18 +88,28 @@ ReplaceWith(expression={"$mergeObjects": ["$defaults", "$doc"]})
 Groups documents by an expression and applies accumulators.
 
 ```python
-from mongo_aggro import Group, Sum, Avg, merge_accumulators
+from mongo_aggro import F, Group, Sum, Avg, merge_accumulators
 
-# Simple group
+# Raw accumulator mapping remains supported
 Group(id="$category", accumulators={"count": {"$sum": 1}})
 
-# With typed accumulators
+# Typed accumulators can be named directly with keyword arguments
+Group(
+    id=F("category"),
+    total=Sum(F("amount")),
+    count=Sum(1),
+    average=Avg(field="amount"),
+)
+# {"$group": {"_id": "$category", "total": {"$sum": "$amount"},
+#              "count": {"$sum": 1}, "average": {"$avg": "$amount"}}}
+
+# The older typed mapping form remains valid
 Group(
     id="$category",
     accumulators=merge_accumulators(
         Sum(name="total", field="amount"),
         Avg(name="average", field="amount"),
-    )
+    ),
 )
 
 # Compound _id

@@ -9,8 +9,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mongo_aggro.accumulators import Accumulator
 from mongo_aggro.base import serialize_value
 from mongo_aggro.operators.base import QueryOperator
+
+_MISSING = object()
 
 
 class Match(BaseModel):
@@ -89,12 +92,58 @@ class Group(BaseModel):
         description="Accumulator expressions (e.g., $sum, $avg)",
     )
 
+    def __init__(
+        self,
+        *,
+        id: Any = _MISSING,
+        _id: Any = _MISSING,
+        accumulators: Mapping[str, Any] | None = None,
+        **named_accumulators: Accumulator,
+    ) -> None:
+        """Build a group with mapped or named accumulator definitions.
+
+        Named accumulator kwargs are merged into ``accumulators``. Their
+        keyword names become the MongoDB output field names.
+        """
+        if id is not _MISSING and _id is not _MISSING:
+            raise TypeError("pass either id or _id, not both")
+
+        merged = dict(accumulators or {})
+        for output_name, accumulator in named_accumulators.items():
+            if not isinstance(accumulator, Accumulator):
+                raise TypeError(
+                    f"{output_name!r} must be an Accumulator instance"
+                )
+            if output_name in merged:
+                raise ValueError(
+                    f"duplicate accumulator name: {output_name!r}"
+                )
+            if (
+                accumulator.name is not None
+                and accumulator.name != output_name
+            ):
+                raise ValueError(
+                    f"accumulator name {accumulator.name!r} does not match "
+                    f"keyword {output_name!r}"
+                )
+            merged[output_name] = accumulator.model_copy(
+                update={"name": output_name}
+            )
+
+        data: dict[str, Any] = {"accumulators": merged}
+        if id is not _MISSING:
+            data["id"] = id
+        elif _id is not _MISSING:
+            data["_id"] = _id
+        super().__init__(**data)
+
     def model_dump(self, **kwargs: Any) -> dict[str, Any]:
         result = {"_id": serialize_value(self.id)}
-        from mongo_aggro.accumulators import Accumulator
 
         for name, accumulator in self.accumulators.items():
             if isinstance(accumulator, Accumulator):
+                if accumulator.name is None:
+                    accumulator = accumulator.model_copy(update={"name": name})
                 result.update(serialize_value(accumulator))
             else:
                 result[name] = serialize_value(accumulator)

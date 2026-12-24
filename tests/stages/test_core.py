@@ -3,6 +3,28 @@
 import pytest
 from pydantic import ValidationError
 
+from mongo_aggro import (
+    Accumulate,
+    AddToSet,
+    Avg,
+    BottomN,
+    Count_,
+    F,
+    First,
+    FirstN,
+    Last,
+    LastN,
+    Max,
+    MaxN,
+    MergeObjects,
+    Min,
+    MinN,
+    Push,
+    StdDevPop,
+    StdDevSamp,
+    Sum,
+    TopN,
+)
 from mongo_aggro.stages import Count, Group, Limit, Match, Project, Skip, Sort
 
 # --- Match Tests ---
@@ -159,6 +181,116 @@ def test_group_multiple_accumulators() -> None:
     assert "count" in result["$group"]
     assert "total" in result["$group"]
     assert "avg" in result["$group"]
+
+
+def test_group_named_accumulators() -> None:
+    """Named accumulator kwargs use their names as output fields."""
+    group = Group(
+        id=F("customer"),
+        total=Sum(F("amount")),
+        count=Sum(1),
+    )
+    assert group.model_dump() == {
+        "$group": {
+            "_id": "$customer",
+            "total": {"$sum": "$amount"},
+            "count": {"$sum": 1},
+        }
+    }
+
+
+def test_group_named_accumulator_matching_name_is_allowed() -> None:
+    """An explicit matching name remains compatible with named kwargs."""
+    group = Group(
+        id="$category",
+        total=Sum(name="total", field="amount"),
+    )
+    assert group.model_dump()["$group"]["total"] == {"$sum": "$amount"}
+
+
+def test_group_named_accumulator_name_must_match_keyword() -> None:
+    """Named kwargs reject an explicit name that would be changed."""
+    with pytest.raises(ValueError, match="does not match"):
+        Group(id="$category", total=Sum(name="different", value=1))
+
+
+def test_group_named_accumulator_requires_accumulator_instance() -> None:
+    """Named kwargs reject raw values so the API stays typed."""
+    with pytest.raises(TypeError, match="Accumulator instance"):
+        Group(id="$category", count=1)  # type: ignore[arg-type]
+
+
+def test_group_mapping_infers_name_for_unnamed_accumulator() -> None:
+    """Legacy mappings can use unnamed typed accumulators."""
+    group = Group(
+        id="$category",
+        accumulators={"total": Sum(F("amount"))},
+    )
+    assert group.model_dump()["$group"]["total"] == {"$sum": "$amount"}
+
+
+def test_group_rejects_duplicate_accumulator_names() -> None:
+    """A name cannot be supplied through both supported forms."""
+    with pytest.raises(ValueError, match="duplicate"):
+        Group(
+            id="$category",
+            accumulators={"total": {"$sum": "$amount"}},
+            total=Sum(1),
+        )
+
+
+def test_group_names_every_accumulator_class() -> None:
+    """Every typed accumulator can use a direct Group keyword."""
+    group = Group(
+        id="$customer",
+        total=Sum(field="amount"),
+        average=Avg(field="amount"),
+        minimum=Min(field="amount"),
+        maximum=Max(field="amount"),
+        first=First(field="createdAt"),
+        last=Last(field="createdAt"),
+        items=Push(field="item"),
+        tags=AddToSet(field="tag"),
+        population_std=StdDevPop(field="amount"),
+        sample_std=StdDevSamp(field="amount"),
+        document_count=Count_(),
+        metadata=MergeObjects(field="metadata"),
+        custom=Accumulate(
+            init="function() { return 0; }",
+            accumulate="function(state, value) { return state + value; }",
+            merge="function(left, right) { return left + right; }",
+            accumulate_args=["$amount"],
+        ),
+        top=TopN(n=3, sort_by={"score": -1}, output="$item"),
+        bottom=BottomN(n=3, sort_by={"score": 1}, output="$item"),
+        first_three=FirstN(n=3, input="$item"),
+        last_three=LastN(n=3, input="$item"),
+        highest_three=MaxN(n=3, input="$score"),
+        lowest_three=MinN(n=3, input="$score"),
+    )
+    result = group.model_dump()["$group"]
+    assert set(result) == {
+        "_id",
+        "total",
+        "average",
+        "minimum",
+        "maximum",
+        "first",
+        "last",
+        "items",
+        "tags",
+        "population_std",
+        "sample_std",
+        "document_count",
+        "metadata",
+        "custom",
+        "top",
+        "bottom",
+        "first_three",
+        "last_three",
+        "highest_three",
+        "lowest_three",
+    }
 
 
 def test_group_missing_id() -> None:

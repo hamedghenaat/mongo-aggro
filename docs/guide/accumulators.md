@@ -6,7 +6,27 @@ IDE autocomplete and validation.
 
 ## Using Accumulators
 
-### With `merge_accumulators()` (Recommended)
+`Group` accepts typed accumulators directly as named keyword arguments. The
+keyword becomes the output field name, so you do not need to repeat `name=`.
+
+```python
+from mongo_aggro import F, Group, Sum
+
+group = Group(
+    id=F("customer"),
+    total=Sum(F("amount")),
+    count=Sum(1),
+)
+
+group.model_dump()
+# {"$group": {"_id": "$customer", "total": {"$sum": "$amount"},
+#              "count": {"$sum": 1}}}
+```
+
+This form is equivalent to the legacy `accumulators=` mapping. Both raw MongoDB
+dictionaries and typed accumulator instances remain supported.
+
+### With `merge_accumulators()`
 
 Use typed accumulator classes for better IDE support and validation:
 
@@ -21,6 +41,78 @@ Group(
         Max(name="maxSale", field="amount"),
         Min(name="minSale", field="amount"),
     )
+)
+```
+
+## Every accumulator in one group
+
+The following example shows every accumulator class provided by
+`mongo_aggro.accumulators`. Named keyword arguments assign each output field.
+
+```python
+from mongo_aggro import (
+    Accumulate,
+    AddToSet,
+    Avg,
+    BottomN,
+    Count_,
+    First,
+    FirstN,
+    Group,
+    Last,
+    LastN,
+    Max,
+    MaxN,
+    MergeObjects,
+    Min,
+    MinN,
+    Push,
+    StdDevPop,
+    StdDevSamp,
+    Sum,
+    TopN,
+)
+
+group = Group(
+    id="$customer",
+    total=Sum(field="amount"),
+    average=Avg(field="amount"),
+    minimum=Min(field="amount"),
+    maximum=Max(field="amount"),
+    first=First(field="createdAt"),
+    last=Last(field="createdAt"),
+    items=Push(field="item"),
+    tags=AddToSet(field="tag"),
+    population_std=StdDevPop(field="amount"),
+    sample_std=StdDevSamp(field="amount"),
+    document_count=Count_(),
+    metadata=MergeObjects(field="metadata"),
+    custom=Accumulate(
+        init="function() { return 0; }",
+        accumulate="function(state, value) { return state + value; }",
+        merge="function(left, right) { return left + right; }",
+        accumulate_args=["$amount"],
+    ),
+    top=TopN(n=3, sort_by={"score": -1}, output="$item"),
+    bottom=BottomN(n=3, sort_by={"score": 1}, output="$item"),
+    first_three=FirstN(n=3, input="$item"),
+    last_three=LastN(n=3, input="$item"),
+    highest_three=MaxN(n=3, input="$score"),
+    lowest_three=MinN(n=3, input="$score"),
+)
+```
+
+`Sum(F("amount"))` and `Sum(1)` are shorthand for the field and literal
+forms. Other accumulators keep their explicit arguments because their options
+are different. For example, `TopN` needs `n`, `sort_by`, and `output`.
+
+If an accumulator is supplied through `accumulators={...}`, an unnamed typed
+accumulator inherits the mapping key as its output name:
+
+```python
+Group(
+    id="$customer",
+    accumulators={"total": Sum(F("amount"))},
 )
 ```
 
